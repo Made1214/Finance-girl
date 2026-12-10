@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [typecheck, lint, deps, test, doctor]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: typecheck
+        if: matrix.task == 'typecheck'
+        run: npm run typecheck
+      - name: lint
+        if: matrix.task == 'lint'
+        run: npx eslint . && npm run format:check
+      - name: deps
+        if: matrix.task == 'deps'
+        run: npm run deps
+      - name: test
+        if: matrix.task == 'test'
+        run: npm run test:ci
+      - name: doctor
+        if: matrix.task == 'doctor'
+        run: npx expo-doctor

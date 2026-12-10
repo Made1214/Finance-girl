@@ -1,0 +1,30 @@
+/** Reglas de capas autoritativas en CI (ARCHITECTURE §2.1). */
+module.exports = {
+  forbidden: [
+    {
+      name: 'domain-is-pure',
+      severity: 'error',
+      from: { path: '^src/domain' },
+      to: { pathNot: '^src/domain' },
+    },
+    {
+      name: 'no-data-from-ui',
+      severity: 'error',
+      from: { path: '^src/(app|ui|features)' },
+      to: { path: '^src/data' },
+    },
+    {
+      name: 'fixtures-only-domain',
+      severity: 'error',
+      from: { path: '^src/fixtures' },
+      to: { path: '^src/(data|ui|features|app)' },
+    },
+    { name: 'no-circular', severity: 'error', from: {}, to: { circular: true } },
+  ],
+  options: {
+    doNotFollow: { path: 'node_modules' },
+    exclude: { path: '\\.test\\.tsx?$' },
+    tsConfig: { fileName: 'tsconfig.json' },
+    tsPreCompilationDeps: true,
+  },
+};

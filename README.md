@@ -13,9 +13,26 @@ Meta: publicar en Google Play y App Store.
 
 ## Estado
 
-**Fase 0 — documentación.** Todavía no hay código. Este repositorio contiene la definición del
-producto, el modelo de datos, la arquitectura, el roadmap y la preparación para las tiendas.
+**M0 — fundaciones en curso.** Ya están el proyecto Expo (SDK 58, TypeScript estricto, Expo Router), las reglas de capas y la CI. El contrato de dominio está en implementación.
 El primer bloque de implementación está descrito en [ROADMAP.md](docs/ROADMAP.md#3-backlog-priorizado) (M0).
+
+## Cómo ejecutar
+
+Requisitos: Node 22 LTS y la app Expo Go o un build de desarrollo en el teléfono.
+
+```bash
+npm install
+```
+
+```bash
+npm start
+```
+
+Comprobaciones (las mismas que la CI):
+
+```bash
+npm run typecheck && npx eslint . && npm run deps && npm test
+```
 
 ## Documentación
 

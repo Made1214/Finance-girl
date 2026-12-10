@@ -70,6 +70,8 @@ Principios:
 
 ## 2. Estructura de carpetas y reglas de dependencia
 
+> **Nota de implementación (2026-12-10):** la plantilla oficial de Expo SDK 58 coloca las rutas de Expo Router en `src/app/`, no en `app/`. Se adopta esa convención: donde este documento dice `app/`, léase `src/app/`. Las pantallas de dominio van en `src/features/<área>/` y se montan desde `src/app/`.
+
 ```
 finance-girl/
 ├─ app/                          # Expo Router (solo pantallas; sin SQL ni cálculo)
