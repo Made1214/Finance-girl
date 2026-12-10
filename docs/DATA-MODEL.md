@@ -1130,3 +1130,75 @@ Ninguna contradice las decisiones vigentes; son aclaraciones o extensiones que c
 6. ~~Porcentajes con netos negativos~~: **resuelta por R-04** y aplicada en §2.7, §5.4 (`categoryBreakdown`) y EJ-15b.
 
 **Resolución del coordinador (2026-12-10):** 1 → C-06; 2 → C-07; 3 → C-08; 4 → C-09; 5 → C-10; 6 → R-04. Además: empaquetado CSV → C-11; categoría "Comisiones e intereses" → C-12; tablas `STRICT` y `BigInt` → C-13. Detalle en [DECISIONS.md](DECISIONS.md).
+
+---
+
+<a id="sincronizacion"></a>
+## 12. Sincronización y cuenta (D-21, ADR 0002)
+
+> Añadida el 2026-12-10 por el coordinador. Enmienda el esquema v1 de §4: como aún no hay código, estas columnas y tablas forman parte de la **misma migración 1**.
+
+### 12.1 Cambios en el esquema v1
+
+- **Columna nueva** en `institutions`, `accounts`, `categories`, `merchants` y `movements`: `deleted_at TEXT NULL` con el mismo formato UTC que `updated_at` (tombstone, C-03).
+  - Borrar marca `deleted_at` y actualiza `updated_at`; "Deshacer" vuelve a `NULL`.
+  - Todas las consultas de lectura, los índices parciales y los triggers de §4 añaden `deleted_at IS NULL`. Un movimiento marcado no cuenta en ningún saldo, suma, ranking ni reembolso pendiente.
+  - Desenlazar reembolsos al borrar un gasto (§6.7) sigue igual: `refund_of_id = NULL` en los reembolsos vivos.
+- **Tablas locales nuevas** (no se sincronizan):
+
+```sql
+CREATE TABLE sync_outbox (            -- cambios locales pendientes de subir
+  entity      TEXT NOT NULL CHECK (entity IN ('institution','account','category','merchant','movement')),
+  id          TEXT NOT NULL,
+  queued_at   TEXT NOT NULL,
+  PRIMARY KEY (entity, id)            -- una entrada por fila: se sube su estado más reciente
+) STRICT;
+
+CREATE TABLE sync_state (             -- una sola fila
+  singleton        INTEGER NOT NULL PRIMARY KEY CHECK (singleton = 1),
+  device_id        TEXT    NOT NULL,  -- UUID del dispositivo, desempate de LWW
+  user_id          TEXT    NULL,      -- NULL = sin cuenta (solo local)
+  last_server_seq  INTEGER NOT NULL DEFAULT 0,  -- cursor de pull
+  applying_remote  INTEGER NOT NULL DEFAULT 0 CHECK (applying_remote IN (0,1)),
+  last_synced_at   TEXT    NULL
+) STRICT;
+```
+
+- Cada escritura local de una entidad hace `INSERT OR REPLACE INTO sync_outbox`, en la misma transacción. Así se acumulan cambios aunque no haya sesión: al crear la cuenta se sube todo.
+- Los triggers de validación de §4 se envuelven con `WHEN (SELECT applying_remote FROM sync_state) = 0 AND …`. Al aplicar cambios remotos no abortan: las violaciones se detectan después (§12.4).
+
+### 12.2 Esquema del servidor (Postgres, Supabase)
+
+- Mismas tablas y columnas con tipos de Postgres (`uuid`, `bigint` para unidades menores, `date`, `timestamptz`), más:
+  - `user_id uuid not null references auth.users on delete cascade`;
+  - `server_seq bigint not null`, asignado por trigger desde una secuencia global en cada INSERT/UPDATE.
+- RLS activado en todas las tablas: `using (user_id = auth.uid()) with check (user_id = auth.uid())`. Las tablas no se exponen a la Data API; el acceso es por RPC (`security invoker`).
+- RPC:
+  - `push_changes(rows jsonb)`: por cada fila, la aplica solo si `incoming.updated_at > stored.updated_at` (desempate: `device_id` mayor). Devuelve el `server_seq` máximo aplicado.
+  - `pull_changes(since bigint, lim int)`: devuelve las filas con `server_seq > since` ordenadas por `server_seq`, incluidas las marcadas con `deleted_at`.
+- Las CHECK del servidor validan el formato y los límites de cada fila (D-02, D-10). Las invariantes entre filas no se validan en el servidor (§12.4).
+
+### 12.3 Protocolo
+
+1. **Push:** lee `sync_outbox` en lotes de 500 y envía el estado actual de cada fila. Con respuesta OK, borra esas entradas de la cola, salvo las que cambiaron mientras tanto (se comparan por `updated_at`).
+2. **Pull:** `pull_changes(last_server_seq)` en lotes. Cada lote se aplica en una transacción con `applying_remote = 1` y `PRAGMA defer_foreign_keys = ON`, en el orden institutions → accounts → categories → merchants → movements. Una fila remota reemplaza a la local solo si su `updated_at` es mayor (desempate por `device_id`). Al final se actualiza `last_server_seq`.
+3. **Cuándo:** al abrir la app, al volver a primer plano, unos 5 s después de la última escritura (*debounce*) y con "Sincronizar ahora". Nunca bloquea la interfaz: sin conexión, todo sigue funcionando y la cola espera.
+4. **Primer inicio de sesión en un dispositivo:** si hay filas locales, primero se hace push (la fusión es por UUID y las categorías semilla comparten IDs, §3.6) y después un pull completo desde 0.
+5. **Cerrar sesión:** si `sync_outbox` no está vacía, se avisa de que hay cambios sin subir. La usuaria elige "Conservar los datos en este teléfono" (queda en modo local) o "Borrar los datos de este teléfono".
+6. **Purga de tombstones:** en el servidor, las filas con `deleted_at` de más de 90 días se eliminan. Un dispositivo que lleva más de 90 días sin sincronizar hace un pull completo y reconcilia por ID.
+
+### 12.4 Conflictos e invariantes
+
+- **LWW por fila.** Los saldos y los agregados nunca entran en conflicto porque son derivados (D-12).
+- Tras cada pull se ejecuta `validateStore(snapshot)`, una función pura del dominio que revisa las invariantes entre filas:
+  - reembolsos que superan el gasto original;
+  - transferencias entre monedas distintas;
+  - categoría archivada o de tipo incorrecto;
+  - referencias a filas marcadas como borradas.
+
+  Las violaciones se listan en "Revisar conflictos" para que la usuaria las resuelva; nunca se corrigen en silencio.
+- **Ejemplos para pruebas:**
+  - **EJ-S1, convergencia:** el dispositivo A edita el monto de M y el B edita su nota después (`updated_at` mayor). Tras sincronizar ambos, los dos tienen la versión de B; LWW es por fila y la edición de A se pierde. Se documenta y la usuaria lo sabe.
+  - **EJ-S2, borrado frente a edición:** A borra M y B lo edita antes. Gana el `updated_at` mayor: si gana el borrado, M desaparece en ambos.
+  - **EJ-S3, teléfono nuevo:** el estado de EJ-01 en A, sincronizado. B vacío inicia sesión y obtiene Principal 118000, Ahorros 20000, combinado 138000 y flujo neto 38000.
+  - **EJ-S4, idempotencia:** aplicar dos veces el mismo lote de pull no cambia nada.

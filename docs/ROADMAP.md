@@ -14,10 +14,10 @@ pruebas en [ARCHITECTURE.md](ARCHITECTURE.md); y la publicación en [RELEASE.md]
 | Hito | Nombre | Objetivo | Depende de | Criterio de salida (resumen) |
 |---|---|---|---|---|
 | **M0** | Fundaciones | Contrato de datos y cálculo estable, proyecto creado, spike de gráficas resuelto, CI verde | — | Contrato v1 congelado; todos los `EJ-` pasan como pruebas; librería de gráficas elegida con evidencia en Android e iOS |
-| **M1** | Registro manual y gráficas (MVP) | Todas las historias del MVP con sus criterios, pruebas internas en ambas tiendas y envío a revisión | M0 | Todos los `CA-` del MVP verificados; E2E de `EJ-01` y de reapertura sin conexión en ambas plataformas; checklist de [RELEASE.md](RELEASE.md) completo |
+| **M1** | Registro manual y gráficas (MVP) | Todas las historias del MVP con sus criterios, incluida la cuenta con sincronización (D-21), pruebas internas en ambas tiendas y envío a revisión | M0 | Todos los `CA-` del MVP verificados; E2E de `EJ-01` y de reapertura sin conexión en ambas plataformas; checklist de [RELEASE.md](RELEASE.md) completo |
 | **M2** | Presupuestos y metas | Límites por categoría y período, metas de ahorro con progreso | M1 | Presupuestos y metas coherentes con el panel (misma fuente de verdad) |
 | **M3** | Recurrencias e importación | Movimientos recurrentes, importación CSV (propia y de bancos), **respaldo completo y restauración** | M1 (M2 deseable) | Exportar en M1 → importar en M3 reproduce saldos idénticos (prueba de ida y vuelta) |
-| **M4** | Sincronización e integración bancaria | Cuenta opcional y sincronización (Supabase/Postgres); integración bancaria **condicionada** | M3 | Ver condiciones en §5 |
+| **M4** | Sincronización avanzada e integración bancaria | Cuentas compartidas, cifrado de extremo a extremo, conversión de moneda; integración bancaria **condicionada** | M3 | Ver condiciones en §5 |
 
 ```mermaid
 flowchart LR
@@ -32,9 +32,9 @@ flowchart LR
 
 | Hito | Qué recibe el usuario |
 |---|---|
-| M1 | Exportación CSV versionada y **re-importable** (con IDs estables), más el respaldo del sistema operativo como mecanismo de "mejor esfuerzo" (condiciones en [RELEASE.md](RELEASE.md)). La app explica estas limitaciones antes de exportar y en la pantalla de privacidad. |
-| M3 | Respaldo completo (archivo versionado) con exportar/restaurar e importación del CSV de M1. Es la primera vía **garantizada** para migrar de dispositivo. |
-| M4 | Sincronización opcional en la nube con cuenta. |
+| M1 | **Iniciar sesión en el teléfono nuevo recupera todo**, también entre Android e iPhone ([ADR 0002](adr/0002-cuenta-y-sincronizacion.md)). Además: CSV re-importable y respaldo del SO como red adicional. Sin cuenta, la app avisa de que los datos solo están en ese teléfono. |
+| M3 | Respaldo completo en archivo (exportar/restaurar) e importación del CSV de M1, para quien no quiera cuenta. |
+| M4 | Cuentas compartidas y cifrado de extremo a extremo. |
 
 ## 2. Orden de ejecución
 
@@ -69,7 +69,7 @@ Tamaño: S ≤ 1 día, M 2–3 días, L 4–5 días (estimación de una persona;
 | B-05 | P0 | Dominio · `categoryBreakdown`, `merchantRanking` (importe/frecuencia), `monthlyEvolution`, `explain` → filtro | M | B-04 | PAN-02..PAN-05, D-11 | Para cada cifra, `explain` devuelve un filtro cuya suma coincide (prueba genérica) |
 | B-06 | P1 | Pruebas por propiedades: conservación en transferencias, saldo = inicial + Σ efectos, porcentajes suman 100 % | S | B-04 | ARCHITECTURE §pruebas | Las propiedades corren en CI |
 | B-07 | P0 | **Congelar contrato v1**: revisión cruzada, versión en el paquete de dominio y nota en DATA-MODEL | S | B-02..B-05 | — | Revisión aprobada; `EJ-` 100 % verdes |
-| B-08 | P0 | Spike de gráficas en Android e iOS (dispositivo físico) con la matriz de ARCHITECTURE | L | B-01 | PAN-02..PAN-04, D-20 | Informe con mediciones y librería elegida, registrado como ADR 0002. Requisitos eliminatorios: cero llamadas de red o telemetría, privacy manifest en iOS y soporte de páginas de 16 KB en Android |
+| B-08 | P0 | Spike de gráficas en Android e iOS (dispositivo físico) con la matriz de ARCHITECTURE | L | B-01 | PAN-02..PAN-04, D-20 | Informe con mediciones y librería elegida, registrado como ADR 0003. Requisitos eliminatorios: cero llamadas de red o telemetría, privacy manifest en iOS y soporte de páginas de 16 KB en Android |
 | B-09 | P0 | Persistencia: esquema SQLite v1, migrador por `user_version`, adaptador con transacciones | M | B-07 | DAT-01, D-16 | Prueba de migración desde una base vacía y desde v1 con datos |
 | B-10 | P0 | Repositorios + transferencia atómica + edición/borrado con desenlace de reembolsos; pruebas en Node con `better-sqlite3` tras el puerto `SqlDriver` | M | B-09 | MOV-03, MOV-05, MOV-06, D-12 | Fallo simulado a mitad de transferencia no deja saldos parciales |
 | B-11 | P0 | Repositorios en memoria + fixtures (incluido el escenario EJ-01) | S | B-07 | — | Las pantallas se pueden desarrollar sin SQLite |
@@ -99,7 +99,12 @@ Tamaño: S ≤ 1 día, M 2–3 días, L 4–5 días (estimación de una persona;
 | B-26 | P0 | Privacidad en la app y borrado total de datos | S | B-24 | DAT-03 |
 | B-27 | P0 | E2E críticos: EJ-01, reapertura sin conexión, panel = historial filtrado, archivar conserva historial | M | B-12, B-24 | Criterios transversales |
 | B-28 | P0 | Revisión de accesibilidad con TalkBack y VoiceOver; texto al 200 % | M | B-22 | D-20 |
-| B-29 | P0 | Publicación: configuración de respaldo del SO (solo `files/SQLite`, copias de migración excluidas), permisos bloqueados, privacy manifest, fichas, Data safety / App Privacy, prueba cerrada (14 días) y TestFlight, envío | L | B-27, B-30..B-33 | [RELEASE.md](RELEASE.md) |
+| B-34 | P0 | Backend Supabase: esquema espejo con `user_id`, RLS, `server_seq` por trigger, RPC `push_changes`/`pull_changes`, migraciones en `supabase/migrations` y pruebas con la CLI local | M | B-07 | DAT-05..DAT-07, D-21 |
+| B-35 | P0 | Motor de sincronización en TS puro (outbox, cursor, LWW, tombstones, revalidación de invariantes) con pruebas de convergencia por propiedades | L | B-07 | DAT-06 |
+| B-36 | P0 | Autenticación: código por correo, Sign in with Apple y Google; sesión segura (`expo-secure-store`) | M | B-34 | DAT-05 |
+| B-37 | P0 | Pantallas de cuenta: crear/iniciar sesión, estado de sincronización, cerrar sesión (conservar o borrar datos locales), eliminar cuenta en la app y página web de eliminación | M | B-35, B-36 | DAT-05..DAT-07 |
+| B-38 | P0 | E2E: teléfono A registra → teléfono B inicia sesión → mismos saldos (EJ-01); y lo mismo entre Android e iOS | M | B-37, B-27 | DAT-06 |
+| B-29 | P0 | Publicación: configuración de respaldo del SO (solo `files/SQLite`, copias de migración excluidas; sin tokens de sesión), permisos bloqueados, privacy manifest, fichas, Data safety / App Privacy con datos financieros y correo (D-21), cuenta de demostración para App Review, prueba cerrada (14 días) y TestFlight, envío | L | B-27, B-30..B-33 | [RELEASE.md](RELEASE.md) |
 
 ### M2 — Presupuestos y metas (resumen)
 
@@ -116,9 +121,8 @@ Tamaño: S ≤ 1 día, M 2–3 días, L 4–5 días (estimación de una persona;
 
 ### M4 — Sincronización e integración bancaria (resumen)
 
-- Cuenta opcional y sincronización entre dispositivos con Supabase/Postgres: IDs estables,
-  marcas de borrado (tombstones; el borrado definitivo del MVP, D-12, se convierte en marca de borrado al migrar el esquema), resolución de conflictos y RLS. Requiere eliminación de cuenta en
-  la app y nuevas declaraciones de privacidad (ver RELEASE).
+- La cuenta y la sincronización básica ya están en M1 (D-21). En M4: cuentas compartidas (pareja o familia),
+  cifrado de extremo a extremo y, si hace falta, un motor de sincronización dedicado (condiciones en ADR 0002).
 - Conversión de moneda con fuente de tipos de cambio documentada.
 - Integración bancaria: ver condiciones en §5.
 
@@ -151,8 +155,9 @@ Mientras no se cumplan, la vía soportada es la importación CSV de M3.
 | DA-01 | País de lanzamiento | Fichas, idioma, política de privacidad, integración bancaria | Ejemplos genéricos, español neutro |
 | DA-02 | Moneda principal | Onboarding, capturas de tienda | El usuario elige moneda en el onboarding; ejemplos en moneda genérica |
 | DA-03 | Tipo de cuenta de desarrollador (personal u organización) | Plazos de M1 (pruebas cerradas) | Ver RELEASE |
-| DA-04 | ¿Adelantar el respaldo completo de M3 a M1? | Riesgo de pérdida de datos al cambiar de dispositivo | Se mantiene en M3; se reevalúa al cerrar M0 con el tamaño real |
-| DA-05 | Librería de gráficas | B-22 | Se decide con el spike B-08 (ADR 0002); si ninguna candidata pasa, SVG + d3 a medida |
+| DA-04 | ~~¿Adelantar el respaldo completo de M3 a M1?~~ | — | **Resuelta por D-21:** la sincronización en la nube entra en M1 |
+| DA-05 | Librería de gráficas | B-22 | Se decide con el spike B-08 (ADR 0003); si ninguna candidata pasa, SVG + d3 a medida |
+| DA-10 | Plan de Supabase en producción (los proyectos gratuitos se pausan tras 1 semana sin actividad) y región de los servidores | Costo mensual, política de privacidad | Plan gratuito durante el desarrollo |
 | DA-07 | ¿Cuenta de organización obligatoria en Play para esta app? Play la exige para "productos y servicios financieros"; falta confirmar si un registro manual de gastos entra en esa categoría | Calendario y costo de M1 (D-U-N-S) | Preparar ambas opciones; consultar al soporte de Play antes de B-30 |
 | DA-08 | Dominio y correo de soporte para la política de privacidad | B-31 | Sitio estático gratuito provisional |
 | DA-09 | Modo oscuro en el MVP | Accesibilidad, capturas de tienda | Diseñar tokens de color compatibles; decidir antes de B-22 |

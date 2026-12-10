@@ -1,7 +1,7 @@
 # Finance Girl — Producto y UX (MVP / M1)
 
 > Dueño: Frente 1 Producto y UX. Estado: borrador fase 0 (documentación). Fecha: 2026-12-10.
-> Las decisiones transversales **D-01..D-20** del [registro de decisiones](DECISIONS.md) y las resoluciones **R-01..R-07** (antes DP-01..DP-07, §12) son vinculantes y se citan por ID.
+> Las decisiones transversales **D-01..D-21** del [registro de decisiones](DECISIONS.md) y las resoluciones **R-01..R-07** (antes DP-01..DP-07, §12) son vinculantes y se citan por ID.
 > Documentos relacionados: [DATA-MODEL](DATA-MODEL.md) (fórmulas, EJ-xx, formato CSV), [ARCHITECTURE](ARCHITECTURE.md),
 > [RELEASE](RELEASE.md) (privacidad, tiendas, respaldo del SO), [ROADMAP](ROADMAP.md) (hitos M0–M4).
 
@@ -161,7 +161,7 @@ Convenciones: "hoy" = 2026-12-10; período por defecto = mes calendario en curso
 
 ### 5.1 Flujos de registro
 
-**F-01 Onboarding (DAT-04).** O1 Bienvenida: qué hace la app y "Tus datos se guardan solo en este teléfono" → O2 Moneda por defecto: preseleccionada según la región del dispositivo si hay correspondencia; buscable; obligatoria → O3 Primera cuenta: tipo (Efectivo por defecto), nombre (sugerido: "Efectivo"), saldo inicial (o deuda actual si es tarjeta), institución si aplica → Panel con estado vacío y llamada a registrar el primer movimiento. No hay creación parcial: si se interrumpe antes de O3, nada se guarda.
+**F-01 Onboarding (DAT-04, DAT-05).** O1 Bienvenida: qué hace la app, con dos opciones: "Empezar" y "Ya tengo cuenta". La segunda inicia sesión, restaura los datos (DAT-06) y lleva al panel sin pasar por O2–O3. Con "Empezar" → O2 Moneda por defecto: preseleccionada según la región del dispositivo si hay correspondencia; buscable; obligatoria → O3 Primera cuenta: tipo (Efectivo por defecto), nombre (sugerido: "Efectivo"), saldo inicial (o deuda actual si es tarjeta), institución si aplica → Panel con estado vacío y llamada a registrar el primer movimiento. No hay creación parcial: si se interrumpe antes de O3, nada se guarda.
 
 **F-02 Registrar gasto (MOV-01).** "+" → tipo Gasto preseleccionado; foco en monto; cuenta = última usada (activa); fecha = hoy. Escribir monto → tocar categoría frecuente (1) → Guardar (2). Opcional: comercio (autocompleta), fecha, nota, cambiar cuenta. Si la fecha es posterior a hoy, se etiqueta "Fecha futura" (R-05); si es anterior a la apertura de la cuenta, se muestra el aviso V-18 y se permite guardar (R-06). Tras guardar: aviso "Gasto guardado" y vuelta a la pantalla anterior con cifras recalculadas.
 
@@ -519,7 +519,7 @@ Como usuaria, quiero exportar mis datos a CSV, para tener una copia, analizarlos
 #### DAT-03 Privacidad en la app y borrado total — **M**
 Como usuaria, quiero entender qué pasa con mis datos y poder borrarlos todos, para decidir con confianza.
 
-- **CA-DAT-03-1** — Dado Ajustes → Privacidad y datos, entonces la pantalla contiene estas 4 afirmaciones: (1) los datos se guardan solo en este dispositivo; (2) no hay cuenta ni servidor y no se envían datos a terceros; (3) el respaldo del sistema operativo puede incluir la app pero no está garantizado; (4) cómo cambiar de dispositivo: hoy exportando CSV (M1), restauración completa e importación en M3, sincronización opcional en M4 (texto TX-11, D-17).
+- **CA-DAT-03-1** — Dado Ajustes → Privacidad y datos, entonces la pantalla contiene estas 4 afirmaciones: (1) sin cuenta, los datos se guardan solo en este dispositivo; (2) con cuenta, se guarda una copia cifrada en tránsito y en reposo en nuestro servidor (Supabase), visible solo para tu cuenta, y no se venden ni se comparten con terceros para publicidad; (3) para cambiar de teléfono basta con iniciar sesión, también entre Android e iPhone; (4) cómo exportar a CSV y cómo eliminar la cuenta (texto TX-11, D-17, D-21).
 - **CA-DAT-03-2** — Dado F-EJ01, cuando elijo "Borrar todos los datos", entonces se muestra TX-09 con botón "Exportar antes" y un campo que exige escribir `BORRAR`; el botón Borrar solo se habilita con ese texto exacto; al confirmar quedan 0 cuentas, 0 movimientos, 0 comercios, 0 instituciones, las categorías vuelven a la lista inicial y se muestra el onboarding.
 - **CA-DAT-03-3** — Dado el diálogo de borrado, cuando toco Cancelar o escribo `borrar ya`, entonces no se borra nada y Principal sigue en 1.180,00.
 - **CA-DAT-03-4** — Dado un borrado total completado, cuando fuerzo el cierre y reabro la app, entonces aparece el onboarding y no hay datos previos.
@@ -528,12 +528,41 @@ Como usuaria, quiero entender qué pasa con mis datos y poder borrarlos todos, p
 #### DAT-04 Onboarding inicial — **M**
 Como persona que instala la app, quiero elegir mi moneda y crear mi primera cuenta en menos de un minuto, para empezar a registrar enseguida.
 
-- **CA-DAT-04-1** — Dado una instalación nueva, cuando abro la app, entonces recorro como máximo 3 pantallas (Bienvenida → Moneda → Primera cuenta) y termino en el panel; la Bienvenida incluye "Tus datos se guardan solo en este teléfono".
+- **CA-DAT-04-1** — Dado una instalación nueva, cuando abro la app, entonces recorro como máximo 3 pantallas (Bienvenida → Moneda → Primera cuenta) y termino en el panel. La Bienvenida ofrece "Empezar" y "Ya tengo cuenta" (DAT-05); al terminar, el panel muestra una vez la invitación TX-18 a crear cuenta.
 - **CA-DAT-04-2** — Dado un dispositivo cuya región tiene una moneda ISO 4217 asociada, cuando llego a Moneda, entonces esa moneda está preseleccionada y puedo buscar y elegir cualquier otra por código o nombre; dado una región sin correspondencia, no hay preselección y "Continuar" está deshabilitado hasta elegir.
 - **CA-DAT-04-3** — Dado moneda por defecto XXX, cuando creo la primera cuenta Efectivo "Efectivo" con saldo 50,00, entonces Cuentas muestra Efectivo XXX 50,00 y el formulario de nueva cuenta preselecciona XXX.
 - **CA-DAT-04-4** — Dado el onboarding en la pantalla Moneda, cuando fuerzo el cierre y reabro, entonces el onboarding empieza de nuevo y no existe ninguna cuenta.
 - **CA-DAT-04-5** — Dado el onboarding completado, cuando fuerzo el cierre y reabro, entonces se abre el panel y no el onboarding.
 - **CA-DAT-04-6** — Dado la pantalla Primera cuenta con XXX, cuando escribo saldo `50,505`, entonces se muestra V-01 y "Empezar" queda deshabilitado.
+
+#### DAT-05 Crear cuenta e iniciar sesión — **M** (D-21)
+Como usuaria, quiero crear una cuenta con mi correo, Apple o Google, para que mis datos queden respaldados y no dependan de este teléfono.
+
+- **CA-DAT-05-1** — Dado la app sin sesión, cuando toco Ajustes → Cuenta, entonces veo "Continuar con correo", "Continuar con Apple" (solo en iOS) y "Continuar con Google", y el texto TX-19 explica que la app funciona igual sin cuenta.
+- **CA-DAT-05-2** — Dado "Continuar con correo", cuando escribo mi correo, recibo un código de 6 dígitos y lo introduzco correctamente, entonces la sesión queda iniciada y Ajustes → Cuenta muestra el correo y "Sincronizado" con la hora.
+- **CA-DAT-05-3** — Dado un código incorrecto o caducado, cuando lo introduzco, entonces se muestra un error y no se inicia sesión; los datos locales no cambian.
+- **CA-DAT-05-4** — Dado F-EJ01 creado sin cuenta, cuando creo la cuenta, entonces todos los movimientos se suben y otro dispositivo que inicie sesión ve los mismos saldos (CA-DAT-06-1).
+- **CA-DAT-05-5** — Dado la sesión iniciada, cuando cierro y reabro la app sin conexión, entonces sigo con la sesión iniciada y puedo registrar movimientos; el estado muestra "Pendiente de sincronizar".
+- **CA-DAT-05-6** — Dado la app sin sesión y con al menos 10 movimientos, entonces el panel muestra el aviso TX-18 "Tus datos solo están en este teléfono"; se puede descartar y no reaparece hasta 30 días después.
+
+#### DAT-06 Sincronizar y recuperar en un teléfono nuevo — **M** (D-21)
+Como usuaria, quiero que al iniciar sesión en un teléfono nuevo aparezcan todos mis datos, para no perder nada al cambiar de celular, también entre Android e iPhone.
+
+- **CA-DAT-06-1** — Dado F-EJ01 sincronizado desde el teléfono A, cuando instalo la app en el teléfono B (otra plataforma) y elijo "Ya tengo cuenta" e inicio sesión, entonces B muestra Principal 1.180,00, Ahorros 200,00, combinado 1.380,00 y flujo neto 380,00, con los mismos 3 movimientos, categorías y comercios.
+- **CA-DAT-06-2** — Dado A y B con sesión, cuando registro en A un gasto de 30,00 con conexión, entonces B lo muestra como mucho 1 minuto después de abrirse o volver a primer plano (o al instante con "Sincronizar ahora").
+- **CA-DAT-06-3** — Dado A sin conexión, cuando registro 3 movimientos y luego recupero la conexión, entonces se suben solos sin intervención y el estado pasa de "Pendiente de sincronizar (3)" a "Sincronizado".
+- **CA-DAT-06-4** — Dado un movimiento borrado en A, cuando B sincroniza, entonces desaparece también en B y los saldos de ambos coinciden.
+- **CA-DAT-06-5** — Dado que A y B editan el mismo movimiento sin conexión, cuando ambos sincronizan, entonces los dos quedan con la versión de la edición más reciente (LWW, EJ-S1) y los saldos coinciden.
+- **CA-DAT-06-6** — Dado que una sincronización deja un reembolso mayor que su gasto (edición concurrente), entonces aparece "Revisar conflictos (1)" con el movimiento afectado y no se corrige nada en silencio.
+- **CA-DAT-06-7** — Dado la sincronización en curso, entonces la interfaz nunca se bloquea y registrar un gasto sigue costando ≤ 3 toques.
+
+#### DAT-07 Cerrar sesión y eliminar la cuenta — **M** (D-21)
+Como usuaria, quiero cerrar sesión o eliminar mi cuenta y sus datos del servidor, para tener el control.
+
+- **CA-DAT-07-1** — Dado la sesión iniciada sin cambios pendientes, cuando toco "Cerrar sesión", entonces elijo "Conservar los datos en este teléfono" (queda en modo local) o "Borrar los datos de este teléfono" (queda vacío, con onboarding); en ambos casos los datos siguen en la nube.
+- **CA-DAT-07-2** — Dado cambios pendientes de subir, cuando toco "Cerrar sesión", entonces se avisa con TX-20 "Tienes N cambios sin subir" y se ofrece "Sincronizar y cerrar sesión".
+- **CA-DAT-07-3** — Dado Ajustes → Cuenta → "Eliminar cuenta", cuando confirmo escribiendo `ELIMINAR`, entonces se borran la cuenta y todos sus datos del servidor y se pregunta qué hacer con los datos locales; iniciar sesión de nuevo con ese correo crea una cuenta vacía.
+- **CA-DAT-07-4** — Dado la página web pública de eliminación de cuenta (requisito de Google Play), entonces explica cómo pedir la eliminación sin tener la app instalada y qué datos se borran.
 
 ## 7. Accesibilidad
 
@@ -603,13 +632,16 @@ Objetivo: WCAG 2.2 AA aplicado a móvil (D-20). Se verifica con TalkBack (Androi
 | TX-08 | Archivar con saldo 0 | "¿Archivar {cuenta}? Su historial seguirá visible y podrás desarchivarla." |
 | TX-09 | Borrado total | "Se borrarán todas tus cuentas, movimientos, categorías personalizadas y comercios de este teléfono. No se puede deshacer y no existe copia en ningún servidor. Te recomendamos exportar antes. Escribe BORRAR para confirmar." |
 | TX-10 | Gasto neto negativo | "Los reembolsos superan a los gastos en este período." |
-| TX-11 | Respaldo y cambio de dispositivo | "Tus datos viven solo en este teléfono. El respaldo del sistema (Android o iCloud) puede incluirlos, pero no podemos garantizarlo. Para no perderlos, exporta un CSV de vez en cuando y guárdalo en un lugar seguro. Más adelante podrás restaurar copias completas e importar ese CSV." |
+| TX-11 | Respaldo y cambio de dispositivo | Con cuenta: "Tus datos están respaldados en tu cuenta. Al cambiar de teléfono, instala Finance Girl e inicia sesión." Sin cuenta: "Tus datos viven solo en este teléfono. Crea una cuenta para no perderlos al cambiar de teléfono, o exporta un CSV de vez en cuando." |
 | TX-12 | Tras exportar | "Guarda este archivo en un lugar seguro: contiene tu información financiera." |
 | TX-13 | Transferencia entre monedas | Texto de V-07. |
 | TX-15 | Fecha anterior a la apertura (R-06) | "Esta fecha es anterior a la apertura de {cuenta} ({fecha}). El saldo inicial cuenta desde la apertura; este movimiento se sumará igualmente." |
 | TX-16 | Combinado con cuentas archivadas (R-07) | "Incluye {importe} en cuentas archivadas" |
 | TX-17 | Etiqueta de fecha futura (R-05) | "Fecha futura" (lectura accesible: "Fecha futura, cuenta en tu saldo desde el {fecha}") |
-| TX-14 | Recordatorio de respaldo (Could) | Tras 30 días sin exportar y con ≥ 50 movimientos, aviso descartable en Ajustes: "Hace 30 días que no exportas tus datos." |
+| TX-14 | Recordatorio de respaldo (Could) | Solo sin cuenta: tras 30 días sin exportar y con ≥ 50 movimientos, aviso descartable en Ajustes: "Hace 30 días que no exportas tus datos." |
+| TX-18 | Invitación a crear cuenta (D-21) | "Tus datos solo están en este teléfono. Crea una cuenta para no perderlos si lo cambias o lo pierdes." Botones: "Crear cuenta" / "Ahora no" |
+| TX-19 | Explicación de la cuenta | "Con una cuenta, tus datos se guardan de forma segura y aparecen al iniciar sesión en otro teléfono, sea Android o iPhone. Sin cuenta, la app funciona igual, pero solo en este teléfono." |
+| TX-20 | Cerrar sesión con cambios pendientes | "Tienes {n} cambios sin subir. Si cierras sesión ahora, solo quedarán en este teléfono." Botones: "Sincronizar y cerrar sesión" / "Cancelar" |
 
 Tono: claro, directo, en segunda persona ("tú"), sin jerga financiera; "Flujo neto" se acompaña de ayuda "Ingresos menos gastos del período; no incluye transferencias".
 
@@ -680,6 +712,9 @@ Tipos: **U** unitaria de dominio (`src/domain`, TS puro, D-18) · **I** integrac
 | DAT-02 | M | CA-DAT-02-1..8 | 3, 5 | 2, 4, 6, 8 | 1, 7 | — |
 | DAT-03 | M | CA-DAT-03-1..5 | — | 2, 3 | 4 | 1, 5 |
 | DAT-04 | M | CA-DAT-04-1..6 | 6 | 2, 3 | 1, 4, 5 | — |
+| DAT-05 | M | CA-DAT-05-1..6 | — | 3, 4 | 1, 2, 5, 6 | — |
+| DAT-06 | M | CA-DAT-06-1..7 | 5, 6 (motor de sincronización) | 2, 3, 4 | 1, 7 | — |
+| DAT-07 | M | CA-DAT-07-1..4 | — | 1, 2, 3 | 1 | 4 |
 
 Notas:
 - Cada criterio con cifras de EJ-01 (CA-CTA-05-1, CA-MOV-03-1, CA-PAN-01-1) debe tener, además, una prueba U que use exactamente los valores en unidades menores de D-08.

@@ -301,7 +301,7 @@ Condiciones para pasar a B: un requisito de Frente 4 o de una tienda o regulaci�
 
 ## 6. Gráficas — plan del spike (M0)
 
-La decisión queda diferida al spike (D-18). Duración máxima: **5 días hábiles**. Entregable: `docs/adr/0002-graficas.md` con mediciones y la matriz rellenada.
+La decisión queda diferida al spike (D-18). Duración máxima: **5 días hábiles**. Entregable: `docs/adr/0003-graficas.md` con mediciones y la matriz rellenada.
 
 ### 6.1 Candidatas (datos del registro npm y repositorios, consultados el 2026-12-10)
 
@@ -465,37 +465,23 @@ Puntuación de 0 a 3 por criterio ponderado; total = Σ(peso × puntuación) / 3
 
 ## 10. Futuro
 
-### 10.1 Sincronización con Supabase/Postgres (M4)
+### 10.1 Cuenta y sincronización con Supabase (M1, D-21)
 
-**Qué la dispara** (al menos una, documentada en ROADMAP):
+> Actualizado el 2026-12-10: la sincronización pasa de M4 a M1 por requisito de producto ("si cambio de celular e inicio sesión, no pierdo mi información"). Decisión y alternativas en [ADR 0002](adr/0002-cuenta-y-sincronizacion.md); esquema y protocolo en [DATA-MODEL §12](DATA-MODEL.md#sincronizacion).
 
-- uso en varios dispositivos pedido por ≥ 20 % de las solicitudes de soporte o feedback durante 2 meses;
-- cuentas compartidas (pareja o familia);
-- acceso web;
-- respaldo en la nube como sustituto de un Auto Backup insuficiente (cuota de 25 MB).
-
-**Qué preparar desde el MVP sin coste** (a coordinar con [DATA-MODEL](DATA-MODEL.md), que es su dueño):
-
-- IDs estables generados en el cliente (p. ej. UUIDv7 en TEXT), que también exige el CSV re-importable de D-17;
-- `created_at`/`updated_at` en UTC en todas las tablas;
-- nada de IDs autoincrementales como clave expuesta.
-
-**Modelo previsto:**
-
-- **Tombstones:** una tabla `deleted_entities(entity, id, deleted_at)` que se introduce por migración en M4. En el MVP el borrado es definitivo (D-12).
-- **Reloj:** reloj lógico híbrido (HLC) por fila en lugar del reloj de pared.
-- **Resolución:** *last-writer-wins* por campo en movimientos y cuentas. Los agregados no generan conflictos porque son derivados (beneficio directo de D-12). Las invariantes entre filas, como reembolso ≤ remanente (D-06) o la misma moneda en transferencias (D-04), se revalidan tras fusionar, y las violaciones se muestran al usuario para que las resuelva; no se corrigen en silencio.
-- **Servidor:** cada tabla en Postgres lleva `user_id uuid not null` con **RLS** `using (user_id = auth.uid())` en select, insert, update y delete. El cliente usa solo la clave pública o anónima. No hay lógica de negocio en el servidor más allá de las restricciones.
-- **Cifrado de extremo a extremo:** se evalúa antes de M4 con Frente 4.
-
-Se compararán una sincronización propia (RPC + *pull/push* por `updated_at`) y motores de sincronización existentes compatibles con SQLite y Postgres. La comparación se hace en un ADR propio; esta fase no fija versiones.
-
-**Por qué no ahora:**
-
-- no hay requisito;
-- introduce cuenta, servidor, costes y obligaciones de privacidad y retención (contrario a D-16);
-- multiplica los casos de prueba (conflictos, reloj, migraciones a ambos lados);
-- el MVP debe validar primero el valor del registro manual.
+- **Capas:**
+  - `src/domain/sync/`: TS puro con LWW, orden de aplicación, `validateStore` y las propiedades de convergencia.
+  - `src/data/sync/`: `sync_outbox`, `sync_state`, aplicación de lotes en transacción y `defer_foreign_keys`.
+  - `src/data/remote/`: cliente Supabase con solo las RPC `push_changes` y `pull_changes`, detrás de un puerto `RemoteSyncPort`, para poder probar con un falso en memoria.
+  - `src/features/account/`: pantallas.
+- **Autenticación:** `@supabase/supabase-js` con almacenamiento de sesión en `expo-secure-store`, fuera del respaldo del SO. Accesos: código por correo (OTP), Sign in with Apple (`expo-apple-authentication`) y Google (flujo nativo o de navegador, a decidir en B-36).
+- **Disparadores:** al arrancar, al volver a primer plano (`AppState`), con *debounce* de 5 s tras escribir y con "Sincronizar ahora". La sincronización corre fuera de la interfaz y, al terminar, invalida las consultas de TanStack Query.
+- **Servidor:** proyecto Supabase con migraciones en `supabase/migrations/` versionadas en el repo. RLS en todas las tablas y acceso solo por RPC. Las pruebas usan la CLI de Supabase en local (Docker) en CI.
+- **Pruebas:**
+  - propiedades del motor: convergencia en cualquier orden, idempotencia, tombstones;
+  - integración contra Supabase local;
+  - E2E con dos dispositivos (Android → iOS) para EJ-S3.
+- **Sigue fuera hasta M4:** cuentas compartidas, cifrado de extremo a extremo y motor dedicado (PowerSync u otro), con las condiciones de revisión del ADR 0002.
 
 ### 10.2 Integración bancaria (M4)
 

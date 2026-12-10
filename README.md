@@ -3,7 +3,8 @@
 App móvil de finanzas personales para Android e iOS. Sirve para saber **cuánto dinero tengo**,
 **cómo se reparte entre mis cuentas**, **en qué gasto más** y **cómo cambian mis finanzas mes a mes**.
 
-- **Privada por defecto:** los datos viven en el dispositivo y no hace falta crear una cuenta.
+- **No pierdes tus datos:** al cambiar de celular, inicias sesión y aparece todo, también entre Android e iPhone.
+- **Privada:** la cuenta es opcional; sin ella, los datos viven solo en el teléfono.
 - **Funciona sin conexión:** registrar y consultar nunca requiere internet.
 - **Cifras explicables:** cada número del panel abre los movimientos que lo componen.
 - **Rápida de usar:** registrar un gasto debe costar segundos.
@@ -24,6 +25,7 @@ El primer bloque de implementación está descrito en [ROADMAP.md](docs/ROADMAP.
 | [docs/DATA-MODEL.md](docs/DATA-MODEL.md) | Entidades, dinero y redondeo, reglas de cálculo, ejemplos verificables, formato CSV, catálogo de cálculos futuros |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Capas, almacenamiento y migraciones, estado, plan del spike de gráficas, estrategia de pruebas, CI/CD |
 | [docs/adr/0001-stack-movil.md](docs/adr/0001-stack-movil.md) | Decisión del stack (React Native + Expo) frente a Flutter y otras alternativas |
+| [docs/adr/0002-cuenta-y-sincronizacion.md](docs/adr/0002-cuenta-y-sincronizacion.md) | Cuenta opcional y sincronización con Supabase desde el MVP: no perder datos al cambiar de celular |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Registro de decisiones vinculantes (D-, R-, C-) que citan todos los documentos |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Hitos M0–M4, dependencias, backlog priorizado y decisiones abiertas |
 | [docs/RELEASE.md](docs/RELEASE.md) | Privacidad, permisos, pruebas internas y preparación de fichas para Google Play y App Store |
@@ -34,9 +36,9 @@ El primer bloque de implementación está descrito en [ROADMAP.md](docs/ROADMAP.
 - Ingresos, gastos, reembolsos y transferencias: registrar, editar y eliminar. Gastos con categoría y comercio opcional.
 - Historial con búsqueda y filtros por período, cuenta, categoría y comercio.
 - Panel con saldos, ingresos, gastos, flujo neto y evolución mensual; gráfica por categoría y ranking por comercio (importe o frecuencia).
-- Datos locales y exportación CSV.
+- Datos locales sin conexión, cuenta opcional con sincronización en la nube (cambiar de celular sin perder nada) y exportación CSV.
 
-Fuera del MVP: presupuestos y metas (M2), recurrencias, importación y respaldo completo (M3), sincronización,
+Fuera del MVP: presupuestos y metas (M2); recurrencias, importación y respaldo completo en archivo (M3); cuentas compartidas,
 conversión de moneda e integración bancaria (M4).
 
 ## Decisiones clave
@@ -52,7 +54,7 @@ conversión de moneda e integración bancaria (M4).
 | Stack | React Native + Expo + TypeScript strict + Expo Router + Expo SQLite; EAS Build/Submit | [ADR 0001](docs/adr/0001-stack-movil.md) |
 | Cálculo | Dominio en TypeScript puro, independiente de pantallas y persistencia | [ARCHITECTURE](docs/ARCHITECTURE.md) |
 | Gráficas | Se elige tras un spike en Android e iOS (M0) | [ARCHITECTURE](docs/ARCHITECTURE.md) |
-| Nube | Supabase/Postgres solo cuando haya un requisito real de sincronización (M4) | [ROADMAP](docs/ROADMAP.md) |
+| Cuenta y nube | Cuenta opcional con Supabase desde el MVP; la app sigue funcionando sin conexión y sincroniza al volver la señal | [ADR 0002](docs/adr/0002-cuenta-y-sincronizacion.md) |
 
 ### Caso de referencia
 

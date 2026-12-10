@@ -5,7 +5,7 @@
 | Estado | **Aceptado**. Ratifica D-18 del coordinador y queda sujeto a las [condiciones de revisión](#condiciones-de-revisión) |
 | Fecha | 2026-12-10 |
 | Autor | Frente 3 — Arquitectura |
-| Relacionados | [ARCHITECTURE](../ARCHITECTURE.md), [DATA-MODEL](../DATA-MODEL.md), [RELEASE](../RELEASE.md), ADR 0002 (gráficas, pendiente del spike de M0) |
+| Relacionados | [ARCHITECTURE](../ARCHITECTURE.md), [DATA-MODEL](../DATA-MODEL.md), [RELEASE](../RELEASE.md), ADR 0003 (gráficas, pendiente del spike de M0) |
 
 ## Contexto
 

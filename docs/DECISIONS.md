@@ -8,7 +8,7 @@ Este registro reúne las decisiones transversales que todos los documentos citan
 - **C-xx:** resoluciones de coordinación entre frentes.
 
 Son vinculantes. Para cambiar una decisión, se edita primero aquí y después los documentos que la citan.
-Las decisiones de stack tienen su propio registro en [adr/](adr/0001-stack-movil.md).
+Las decisiones de stack y de sincronización tienen su propio registro: [ADR 0001](adr/0001-stack-movil.md) y [ADR 0002](adr/0002-cuenta-y-sincronizacion.md).
 
 ## D — Decisiones de base
 
@@ -29,10 +29,11 @@ Las decisiones de stack tienen su propio registro en [adr/](adr/0001-stack-movil
 | D-13 | Categorías y comercios | Las categorías iniciales de gasto e ingreso están separadas y son editables. Los gastos requieren categoría; los ingresos la tienen opcional; las transferencias no llevan. Comercio opcional, con nombre normalizado y autocompletado. |
 | D-14 | Instituciones | Las cuentas `bank` y `credit_card` pueden asociarse a una institución; las `cash` no. Una institución puede tener N cuentas. |
 | D-15 | Multimoneda | Cada cuenta tiene una moneda fija, inmutable si tiene movimientos. Todos los totales se muestran por moneda. Sin conversión en el MVP. |
-| D-16 | Persistencia | Expo SQLite, *offline-first*, sin cuenta ni servidor de datos y sin analítica de terceros en el MVP. Migraciones versionadas con `PRAGMA user_version`. Precisión en C-15. |
-| D-17 | Recuperación de datos | **M1:** CSV versionado y re-importable, más el respaldo del SO como "mejor esfuerzo": funciona solo dentro de la misma plataforma y con el respaldo activo (ver [RELEASE](RELEASE.md)). **M3:** respaldo completo (exportar/restaurar) e importación CSV. **M4:** sincronización opcional en la nube. |
+| D-16 | Persistencia | Expo SQLite *local-first*: el dispositivo es la fuente para leer y escribir, y todo funciona sin conexión. Sin analítica de terceros en el MVP. Migraciones versionadas con `PRAGMA user_version`. *Enmendada el 2026-12-10 por D-21:* hay cuenta opcional y respaldo/sincronización en la nube. |
+| D-17 | Recuperación de datos | *Enmendada el 2026-12-10 por D-21.* **M1:** al iniciar sesión en un teléfono nuevo (Android o iPhone) se recuperan todos los datos desde la nube; además, CSV re-importable y respaldo del SO como red adicional. **M3:** respaldo completo en archivo (exportar/restaurar) e importación CSV. **M4:** sincronización avanzada (cuentas compartidas, cifrado de extremo a extremo). |
 | D-18 | Stack | React Native + Expo + TypeScript `strict` + Expo Router + Expo SQLite, con EAS Build/Submit. Dominio en TypeScript puro. Supabase solo en M4. La librería de gráficas se decide en el spike de M0. Ver [ADR 0001](adr/0001-stack-movil.md). |
 | D-19 | Hitos | M0 Fundaciones, M1 Registro manual y gráficas (MVP), M2 Presupuestos y metas, M3 Recurrencias e importación, M4 Sincronización e integración bancaria. Ver [ROADMAP](ROADMAP.md). |
+| D-21 | Cuenta y sincronización | Desde M1: cuenta **opcional y recomendada** (código por correo, Sign in with Apple, Google) con Supabase (Postgres + Auth). Sincronización propia por filas: UUID, `updated_at`, `deleted_at` (tombstone), cola `sync_outbox`, cursor `server_seq`, LWW por fila y RLS por usuaria. Cerrar sesión pregunta qué hacer con los datos locales; la cuenta se elimina desde la app y por web. Ver [ADR 0002](adr/0002-cuenta-y-sincronizacion.md). |
 | D-20 | Accesibilidad | WCAG 2.2 AA aplicado a móvil: TalkBack y VoiceOver, texto hasta 200 %, contraste suficiente, objetivos táctiles ≥ 44 pt / 48 dp, nada se comunica solo con color, cada gráfica con alternativa tabular y se respeta "Reducir movimiento". |
 
 ## R — Resoluciones de producto
@@ -53,7 +54,7 @@ Las decisiones de stack tienen su propio registro en [adr/](adr/0001-stack-movil
 |---|---|---|
 | C-01 | Arquitectura (D-11) | Ratificada la forma de cumplir D-11: el SQL pre-agrega en buckets, una sola función de dominio `summarize` produce las cifras del panel y la suma del historial, y un oráculo puro verifica la equivalencia con pruebas por propiedades. |
 | C-02 | Arquitectura (D-10) | `id DESC` es el desempate final del orden, también para paginar por cursor. |
-| C-03 | Arquitectura (D-12) | En M4 el borrado definitivo pasa a ser una marca de borrado (*tombstone*) para sincronizar. |
+| C-03 | Arquitectura (D-12) | *Actualizada por D-21:* desde el esquema v1 el borrado es una marca (`deleted_at`). Para la usuaria sigue siendo un borrado (desaparece de todo cálculo), y "Deshacer" limpia la marca. Las marcas se purgan del servidor y del dispositivo 90 días después de sincronizarse. |
 | C-04 | Arquitectura/Publicación (D-17) | Las copias previas a migración se excluyen del respaldo del SO. Si la base supera unos 20 MB, la app avisa de que el respaldo del SO puede no incluirla y recomienda exportar. |
 | C-05 | Arquitectura (D-18) | Al empezar M0 se fija el SDK estable de Expo vigente (SDK 58 a 2026-12-10). Se actualiza no antes de 4 semanas después de un nuevo estable, repitiendo el spike de gráficas como prueba de humo. |
 | C-06 | Dominio (D-01) | "XXX" es una moneda de ejemplo para documentación y pruebas. La tabla de monedas de producción no la incluye; las pruebas inyectan su propia tabla. |
@@ -65,7 +66,7 @@ Las decisiones de stack tienen su propio registro en [adr/](adr/0001-stack-movil
 | C-12 | Dominio (D-13) | No se añade la categoría inicial "Comisiones e intereses" en el MVP; el usuario puede crearla. Se reevalúa en M3 con los intereses de tarjeta. |
 | C-13 | Dominio/Arquitectura | Las tablas `STRICT` son viables: expo-sqlite 58 incluye SQLite 3.53.3 (≥ 3.37). No se usa `BigInt`: `number` con verificación de entero seguro (D-02). |
 | C-14 | Publicación (D-19) | Los trámites de tienda con esperas externas empiezan en M0 (B-30..B-33): cuentas, sitio de privacidad y soporte, marca y testers. |
-| C-15 | Publicación (D-16) | "Sin servidor" se refiere a los datos de la app. Se permite un sitio web estático para la política de privacidad y el soporte. |
+| C-15 | Publicación (D-16) | Se necesita un sitio web estático para la política de privacidad, el soporte y la **página web de eliminación de cuenta** que exige Google Play (D-21). |
 | C-16 | Publicación (D-17) | Configuración explícita del respaldo del SO: `allowBackup` declarado, solo `files/SQLite`, subida a la nube solo con cifrado del cliente y copias de migración excluidas. No cubre Android↔iOS. |
 | C-17 | Publicación (D-20) | Se añade a D-20 respetar "Reducir movimiento". El modo oscuro queda como decisión abierta DA-09. |
 | C-18 | Publicación (D-18) | Requisitos eliminatorios del spike de gráficas: cero llamadas de red o telemetría, privacy manifest en iOS y soporte de páginas de 16 KB en Android. |

@@ -5,8 +5,18 @@
 | Dueño | Frente 4 — Publicación y privacidad |
 | Estado | Borrador para fase 0 (solo documentación) |
 | Fecha | 2026-12-10 |
-| Decisiones que aplica | D-16 (persistencia local, sin cuenta ni analítica), D-17 (recuperación de datos), D-19 (hitos), D-20 (accesibilidad) |
+| Decisiones que aplica | D-21 (cuenta opcional y sincronización), D-16 (persistencia local-first, sin analítica), D-17 (recuperación de datos), D-19 (hitos), D-20 (accesibilidad) |
 | Documentos relacionados | [PRODUCT](PRODUCT.md), [DATA-MODEL](DATA-MODEL.md), [ARCHITECTURE](ARCHITECTURE.md), [ROADMAP](ROADMAP.md) |
+
+> **Actualización 2026-12-10 — D-21 / [ADR 0002](adr/0002-cuenta-y-sincronizacion.md).** El MVP incluye **cuenta opcional y sincronización con Supabase**. Por eso, en todo este documento:
+> - Lo que §10.5 describía para "M4 Sincronización" **se aplica ya a M1**:
+>   - eliminación de cuenta en la app y por enlace web (Play);
+>   - Data safety y App Privacy con *Financial info* y *Email* vinculados a la cuenta, en lugar de "Data Not Collected";
+>   - política de privacidad con Supabase como encargado del tratamiento, región de los servidores y retención;
+>   - cuenta de demostración para App Review.
+> - Las secciones que dicen "sin cuenta / Data Not Collected" (§6) describen solo el modo sin sesión y **no** son la respuesta de los formularios de tienda.
+> - Sign in with Apple se ofrece en iOS junto con Google (guideline 4.8).
+> - Los tokens de sesión van en `expo-secure-store` y quedan **excluidos** del respaldo del SO.
 
 **Cómo leer las fuentes.** Cada requisito de tienda lleva un identificador `F-xx` enlazado a la URL oficial y la fecha de consulta. Todas las fuentes se consultaron el **2026-12-10**; el apéndice (§12) tiene la lista completa. Cuando una página oficial no se pudo leer completa o no dice algo explícitamente, el punto queda marcado **"pendiente de verificar"**. No se dan cifras sin fuente. Las estimaciones propias se marcan como **(estimación)**.
 
@@ -530,7 +540,7 @@ Por eso D-17 acierta al tratarlo como "mejor esfuerzo, no garantizado". La **exp
 5. Migraciones robustas ante una base restaurada con un `user_version` antiguo (D-16).
 6. No guardar en la base nada que deba quedarse en el dispositivo (p. ej. un futuro token). Si llega a existir, irá en `no_backup` (Android) o con `isExcludedFromBackup` (iOS).
 7. Probar en cada versión mayor con los scripts de F-17 (§4.4). Comprobar que las copias previas a migraciones **no** aparecen en el respaldo restaurado.
-8. Comunicar en la app (DAT-03, [PRODUCT](PRODUCT.md)): "Tus datos no se sincronizan. Para cambiar de teléfono, exporta a CSV. El respaldo de tu sistema puede conservarlos, pero no está garantizado."
+8. Comunicar en la app (DAT-03, [PRODUCT](PRODUCT.md)) con el texto TX-11. Con cuenta, cambiar de teléfono = iniciar sesión (D-21). Sin cuenta, los datos solo están en ese teléfono y el respaldo del SO es una red adicional no garantizada.
 
 ---
 
@@ -613,7 +623,7 @@ Fuente: [F-09](https://developer.apple.com/app-store/review/guidelines/), consul
 
 ### 8.2 Borradores en español
 
-**Regla de contenido:** nada que el MVP no haga. Sin "sincroniza con tu banco", sin "respaldo en la nube", sin "IA" ni "asesoría". Tampoco precios en los metadatos (2.3.7, [F-09](https://developer.apple.com/app-store/review/guidelines/)).
+**Regla de contenido:** nada que el MVP no haga. Sin "sincroniza con tu banco", sin "IA" ni "asesoría". Tampoco precios en los metadatos (2.3.7, [F-09](https://developer.apple.com/app-store/review/guidelines/)).
 
 | Campo | Borrador | Longitud |
 |---|---|---|
@@ -653,7 +663,7 @@ Cada cuenta tiene su propia moneda y los totales se muestran por separado para c
 
 LO QUE FINANCE GIRL NO HACE (POR AHORA)
 • No se conecta a tu banco ni descarga movimientos automáticamente.
-• No sincroniza entre dispositivos. Para cambiar de teléfono, exporta tus datos a CSV. El respaldo del sistema de tu teléfono puede conservarlos, pero no está garantizado.
+• Si creas una cuenta, tus datos se respaldan y aparecen al iniciar sesión en otro teléfono, sea Android o iPhone. Sin cuenta, solo están en tu teléfono.
 • No mueve dinero, no ofrece créditos ni da asesoría financiera.
 
 ¿Dudas o sugerencias? Escríbenos a [correo de soporte].
