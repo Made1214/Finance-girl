@@ -106,7 +106,7 @@ Reglas (D-01):
 | Toda suma o diferencia intermedia | `|x| ≤ Number.MAX_SAFE_INTEGER = 9_007_199_254_740_991` |
 
 - Toda suma pasa por `addMinor`. Si el resultado no es un entero seguro, la función lanza `AmountOverflow` y nunca devuelve un resultado. La comprobación `Number.isSafeInteger(a + b)` es correcta si `a` y `b` son seguros: una suma exacta ≥ 2^53 se redondea a un valor ≥ 2^53, que no es seguro.
-- Margen: `floor(MAX_SAFE / 999_999_999_999) = 9007`. Con montos máximos, el desbordamiento empieza en la suma número 9008 (ver EJ-08).
+- Margen: `floor(MAX_SAFE / 999_999_999_999) = 9007`. Con montos máximos, el desbordamiento aparece al acumular el sumando número 9008 (ver EJ-08).
 - Si la capa de datos agrega en SQL (`SUM`), debe comprobar `Number.isSafeInteger` al leer el resultado y lanzar `AmountOverflow` si no lo es. Un valor > 2^53 leído como `number` deja de ser seguro, así que se detecta.
 - En la UI, `AmountOverflow` se muestra como un error explícito ("cifra fuera de rango"), nunca como un número.
 
@@ -301,7 +301,7 @@ Los campos opcionales se modelan como `| null`, no con `?`. Así coinciden con `
 | INV-10 | No se elimina una cuenta con movimientos (como origen o destino) (D-09) | dominio + FK RESTRICT |
 | INV-11 | `account.currency` no cambia si la cuenta tiene movimientos (D-15) | dominio + trigger |
 | INV-12 | Saldos, totales y rankings **no se persisten** como verdad. Si hay caché, se invalida con cualquier escritura y debe ser igual al cálculo puro (D-12) | arquitectura + pruebas de contrato |
-| INV-13 | `normalizedName` es único: en comercios e instituciones a nivel global; en categorías, por `kind` | dominio + UNIQUE |
+| INV-13 | `normalizedName` es único: en comercios e instituciones a nivel global; en categorías, por `kind` | dominio (al crear o renombrar) + `validateStore` tras sincronizar (C-21). **Sin UNIQUE en SQL**, porque dos dispositivos pueden crear el mismo nombre con distinto UUID |
 
 ### 3.4 Normalización de nombres (D-13)
 
@@ -418,7 +418,7 @@ El frente de Arquitectura define el mecanismo de migración: transacción, orden
 CREATE TABLE institutions (
   id               TEXT    NOT NULL PRIMARY KEY CHECK (length(id) = 36 AND id = lower(id)),
   name             TEXT    NOT NULL CHECK (length(name) BETWEEN 1 AND 60 AND name = trim(name)),
-  normalized_name  TEXT    NOT NULL UNIQUE,
+  normalized_name  TEXT    NOT NULL,            -- único por regla de dominio, no por SQL (C-21)
   created_at       TEXT    NOT NULL CHECK (created_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'),
   updated_at       TEXT    NOT NULL CHECK (updated_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z')
 ) STRICT;
@@ -448,13 +448,13 @@ CREATE TABLE categories (
   archived_at      TEXT    CHECK (archived_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'),
   created_at       TEXT    NOT NULL CHECK (created_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'),
   updated_at       TEXT    NOT NULL CHECK (updated_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'),
-  UNIQUE (kind, normalized_name)
+  -- (kind, normalized_name) único por regla de dominio, no por SQL (C-21)
 ) STRICT;
 
 CREATE TABLE merchants (
   id               TEXT    NOT NULL PRIMARY KEY CHECK (length(id) = 36 AND id = lower(id)),
   name             TEXT    NOT NULL CHECK (length(name) BETWEEN 1 AND 60 AND name = trim(name)),
-  normalized_name  TEXT    NOT NULL UNIQUE,
+  normalized_name  TEXT    NOT NULL,            -- único por regla de dominio, no por SQL (C-21)
   created_at       TEXT    NOT NULL CHECK (created_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'),
   updated_at       TEXT    NOT NULL CHECK (updated_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z')
 ) STRICT;
@@ -1003,7 +1003,7 @@ describe('EJ-01 (D-08): ingreso, gasto y transferencia', () => {
 
   it('D-11: el flujo neto es igual a la suma de la lista que lo explica', () => {
     const f = explain({ kind: 'summary', base: nov, currency: 'XXX', field: 'netFlow' });
-    expect(applyFilter(movements, f, ctx).map((m) => m.id)).toEqual([m1.id, m2.id]);
+    expect(applyFilter(movements, f, ctx).map((m) => m.id)).toEqual([m2.id, m1.id]); // orden canónico DESC (D-10)
     expect(listTotal(movements, f, ctx)).toEqual([money(38000, 'XXX')]);
   });
 
@@ -1140,7 +1140,9 @@ Ninguna contradice las decisiones vigentes; son aclaraciones o extensiones que c
 
 ### 12.1 Cambios en el esquema v1
 
-- **Columna nueva** en `institutions`, `accounts`, `categories`, `merchants` y `movements`: `deleted_at TEXT NULL` con el mismo formato UTC que `updated_at` (tombstone, C-03).
+- **Columnas nuevas** en `institutions`, `accounts`, `categories`, `merchants` y `movements`:
+  - `deleted_at TEXT NULL`, con el mismo formato UTC que `updated_at` (tombstone, C-03);
+  - `updated_by TEXT NOT NULL`, el `device_id` que escribió la versión, para el desempate de LWW (C-20). `updated_at` crece estrictamente en cada escritura de la fila (`nextVersionTimestamp`).
   - Borrar marca `deleted_at` y actualiza `updated_at`; "Deshacer" vuelve a `NULL`.
   - Todas las consultas de lectura, los índices parciales y los triggers de §4 añaden `deleted_at IS NULL`. Un movimiento marcado no cuenta en ningún saldo, suma, ranking ni reembolso pendiente.
   - Desenlazar reembolsos al borrar un gasto (§6.7) sigue igual: `refund_of_id = NULL` en los reembolsos vivos.
