@@ -22,6 +22,31 @@ Postgres + Auth para la cuenta opcional y la sincronización (D-21, [ADR 0002](.
 - `server_seq` sale de una secuencia global por trigger. `push_changes` toma un *advisory lock* por usuaria, así el orden de `server_seq` de cada usuaria es su orden de commit y el cursor de pull no se salta filas.
 - Formato de cable: cada cambio es el `SyncRow` del dominio, `{ "entity", "deviceId", "row" }`, con la fila en camelCase. `pull_changes` devuelve `(server_seq, entity, device_id, data)`.
 
+## Proyecto de desarrollo (estado al 2026-12-11)
+
+| Dato | Valor |
+|---|---|
+| Proyecto | "Finance Girl", organización Madecat, plan gratuito |
+| Ref | `ndrfpmorkjcdtwymvnif` (`https://ndrfpmorkjcdtwymvnif.supabase.co`) |
+| Región | `us-east-1` |
+
+Hecho:
+
+- [x] Paso 1: proyecto creado.
+- [x] Paso 2: migración `20261210000000_init.sql` aplicada (MD5 idéntico al archivo; versión registrada `20261210000000`, así `db push` no la repite).
+- [x] Paso 6: `finance` no se expone (la Data API responde `PGRST106`); sin sesión, las RPC devuelven 401.
+- [x] Paso 7: `pg_cron` activado y `finance-purge-tombstones` programado (`17 3 * * *`).
+- [x] Prueba de humo en el servidor: `push_changes` + `pull_changes` como `authenticated` (con rollback).
+- [x] `.env.local` local con la URL y la clave *publishable* (`sb_publishable_…`).
+
+Falta (desde el panel, lo hace Madelaine):
+
+- [ ] Paso 3: desactivar "Confirm email" (hoy `mailer_autoconfirm` es `false`) y poner el OTP en 6 dígitos.
+- [ ] Paso 4: plantillas *Magic Link* y *Confirm signup* con `templates/otp.html`.
+- [ ] Paso 5: proveedor Apple.
+- [ ] Variables `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_ANON_KEY` en EAS.
+- Aviso esperado del *Security Advisor*: `delete_my_account` es `SECURITY DEFINER` ejecutable por `authenticated`. Es intencional (ver más abajo).
+
 ## Crear el proyecto (una vez, lo hace una persona)
 
 1. Crear un proyecto en https://supabase.com/dashboard (región cercana a las usuarias). El plan gratuito se pausa tras una semana sin uso: sirve para desarrollo, no para producción (ADR 0002).

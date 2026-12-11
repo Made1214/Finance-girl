@@ -105,11 +105,11 @@ Push: `git -c push.negotiate=true push origin dev`.
 
 ## 8. Pendiente / siguientes pasos
 
-1. **Crear el proyecto de Supabase** (requiere aprobación y credenciales de Madelaine):
-   - aplicar `supabase/migrations/20261210000000_init.sql`;
-   - configurar OTP por correo (plantilla `supabase/templates/otp.html`) y Apple;
-   - poner `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_ANON_KEY` en EAS.
-   - Ver `supabase/README.md`. Abierta DA-10: el plan gratuito pausa proyectos inactivos.
+1. **Supabase: proyecto creado y base lista** (ref `ndrfpmorkjcdtwymvnif`, `us-east-1`, plan gratuito):
+   - hecho: migración aplicada, `pg_cron` con la purga programada, prueba de humo de las RPC, `.env.local`;
+   - falta, desde el panel: desactivar "Confirm email", OTP de 6 dígitos, plantilla `supabase/templates/otp.html`, Apple;
+   - falta: `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_ANON_KEY` en EAS.
+   - Ver el estado en `supabase/README.md`. Abierta DA-10: el plan gratuito pausa proyectos inactivos.
 2. **Probar en teléfonos físicos (development build):**
    - inicio de sesión y sync entre dos teléfonos (incluido Android ↔ iPhone);
    - flujos Maestro;
