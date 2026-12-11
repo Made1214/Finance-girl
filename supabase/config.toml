@@ -1,0 +1,68 @@
+# Configuración mínima de la CLI de Supabase para Finance Girl (desarrollo local).
+# Referencia: https://supabase.com/docs/guides/local-development/cli/config
+# Ningún secreto en este archivo: los que hagan falta se leen con env(...).
+
+project_id = "finance-girl"
+
+[api]
+enabled = true
+port = 54321
+# El esquema `finance` (tablas sincronizadas) NO se expone: el acceso es solo por las RPC de
+# `public` (push_changes, pull_changes, delete_my_account). No lo añadas a esta lista.
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 17
+
+[db.seed]
+# Las categorías semilla las crea cada dispositivo (UUID fijos, C-24); el servidor no siembra nada.
+enabled = false
+
+[studio]
+enabled = true
+port = 54323
+
+[inbucket]
+# Correo de prueba local: los códigos OTP llegan a http://127.0.0.1:54324
+enabled = true
+port = 54324
+
+[auth]
+enabled = true
+site_url = "financegirl://"
+additional_redirect_urls = ["financegirl://**"]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+enable_signup = true
+
+[auth.email]
+# Acceso sin contraseña con un código de 6 dígitos (CA-DAT-05-2).
+enable_signup = true
+enable_confirmations = false
+otp_length = 6
+otp_expiry = 600
+
+# Las plantillas deben incluir {{ .Token }} (el código); sin él, el correo solo trae un enlace.
+[auth.email.template.magic_link]
+subject = "Tu código de Finance Girl"
+content_path = "./supabase/templates/otp.html"
+
+[auth.email.template.confirmation]
+subject = "Tu código de Finance Girl"
+content_path = "./supabase/templates/otp.html"
+
+[auth.external.apple]
+# Sign in with Apple nativo (iOS): client_id = bundle identifier de la app. Para el flujo nativo
+# con signInWithIdToken no hace falta el secreto; se deja con env() por si se usa el flujo web.
+enabled = false
+client_id = "com.financegirl.app"
+secret = "env(SUPABASE_AUTH_EXTERNAL_APPLE_SECRET)"
+
+[auth.external.google]
+# Pendiente (TODO en src/remote/supabase-auth.ts).
+enabled = false
+client_id = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)"
+secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"

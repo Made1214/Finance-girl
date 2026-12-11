@@ -1,6 +1,9 @@
-/** Proyectos de prueba (ARCHITECTURE §7). */
+/** Proyectos de prueba (ARCHITECTURE §7). Los de src/remote y supabase/ viven en supabase/jest.config.js. */
+const backend = require('./supabase/jest.config.js');
+
 module.exports = {
   projects: [
+    ...backend.projects,
     {
       displayName: 'domain',
       preset: 'jest-expo',

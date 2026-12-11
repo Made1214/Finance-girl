@@ -4,7 +4,15 @@ const expoConfig = require('eslint-config-expo/flat');
 
 module.exports = defineConfig([
   expoConfig,
-  { ignores: ['dist/*', 'coverage/*', 'supabase/*'] },
+  {
+    ignores: [
+      'dist/*',
+      'coverage/*',
+      'supabase/**/*.sql',
+      'supabase/templates/*',
+      'supabase/.temp/*',
+    ],
+  },
   {
     // Regla de capas (ARCHITECTURE §2.1): el dominio es TypeScript puro.
     files: ['src/domain/**/*.ts'],
@@ -52,7 +60,13 @@ module.exports = defineConfig([
         {
           patterns: [
             {
-              group: ['better-sqlite3', '@/data/driver/node', '@/data/driver/node/*', '**/driver/node', '**/driver/node/*'],
+              group: [
+                'better-sqlite3',
+                '@/data/driver/node',
+                '@/data/driver/node/*',
+                '**/driver/node',
+                '**/driver/node/*',
+              ],
               message: 'El driver de Node es solo para pruebas (test/).',
             },
           ],

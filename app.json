@@ -53,7 +53,8 @@
             ]
           }
         ]
-      }
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "adaptiveIcon": {
@@ -95,7 +96,8 @@
         }
       ],
       "expo-sharing",
-      "./plugins/withAndroidBackupRules.js"
+      "./plugins/withAndroidBackupRules.js",
+      "expo-apple-authentication"
     ],
     "experiments": {
       "typedRoutes": true,

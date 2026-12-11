@@ -19,6 +19,18 @@ module.exports = {
       from: { path: '^src/fixtures' },
       to: { path: '^src/(data|ui|features|app)' },
     },
+    {
+      name: 'remote-is-adapter',
+      severity: 'error',
+      from: { path: '^src/remote' },
+      to: { path: '^src/(app|ui|features|data|fixtures)' },
+    },
+    {
+      name: 'no-remote-from-ui',
+      severity: 'error',
+      from: { path: '^src/(app|ui|features)' },
+      to: { path: '^src/remote' },
+    },
     { name: 'no-circular', severity: 'error', from: {}, to: { circular: true } },
   ],
   options: {
