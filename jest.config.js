@@ -14,7 +14,11 @@ module.exports = {
       displayName: 'data',
       preset: 'jest-expo',
       testEnvironment: 'node',
-      testMatch: ['<rootDir>/src/data/**/*.test.ts', '<rootDir>/test/**/*.test.ts'],
+      testMatch: [
+        '<rootDir>/src/data/**/*.test.ts',
+        '<rootDir>/test/**/*.test.ts',
+        '<rootDir>/src/platform/**/*.test.ts',
+      ],
     },
     {
       displayName: 'ui',

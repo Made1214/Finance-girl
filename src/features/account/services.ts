@@ -18,6 +18,8 @@ export type AuthErrorCode =
   | 'INVALID_EMAIL'
   | 'INVALID_CODE'
   | 'CODE_EXPIRED'
+  /** Demasiados intentos o envíos seguidos. */
+  | 'RATE_LIMITED'
   | 'CANCELLED'
   | 'NETWORK'
   | 'UNAVAILABLE'

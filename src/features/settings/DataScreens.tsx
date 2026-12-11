@@ -164,7 +164,7 @@ export function DeleteDataScreen(props: { readonly onDeleted: () => void }) {
 }
 
 export const TX09 =
-  'Se borrarán todas tus cuentas, movimientos, categorías personalizadas y comercios de este teléfono. No se puede deshacer y no existe copia en ningún servidor. Te recomendamos exportar antes. Escribe BORRAR para confirmar.';
+  'Se borrarán todas tus cuentas, movimientos, categorías personalizadas y comercios de este teléfono. No se puede deshacer. Si iniciaste sesión, se cerrará la sesión y la copia de tu cuenta se conserva (para borrarla, elimina la cuenta). Te recomendamos exportar antes. Escribe BORRAR para confirmar.';
 
 export function DefaultCurrencyScreen() {
   const { currencies } = useDeps();

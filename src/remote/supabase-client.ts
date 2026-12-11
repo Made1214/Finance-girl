@@ -4,6 +4,8 @@
  * El refresco del token se activa y pausa con AppState (app-state.ts), como recomienda supabase-js
  * para entornos que no son navegador.
  */
+// supabase-js usa URL y URLSearchParams completos; la implementación de React Native es parcial.
+import 'react-native-url-polyfill/auto';
 import { createClient, processLock, type SupabaseClient } from '@supabase/supabase-js';
 
 import type { RemoteConfig } from './config';

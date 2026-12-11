@@ -104,8 +104,10 @@ finance-girl/
 │  │  └─ bootstrap.ts            # abrir, PRAGMAs, migrar, respaldo previo
 │  ├─ fixtures/                  # InMemory*Repository + generador determinista de datos
 │  ├─ ui/                        # componentes, theme, charts/, hooks de consulta
+│  ├─ remote/                    # Supabase: cliente, Auth, RPC de sincronización, SyncRunner (D-21)
+│  ├─ platform/                  # pegamento de la raíz: adaptadores remote→features, CSV/ZIP, wiring del teléfono
 │  ├─ lib/                       # utilidades genéricas sin dominio (logger local, mutex)
-│  └─ composition.ts             # raíz de composición: elige SQLite o fixtures
+│  └─ composition.tsx            # raíz de composición: arranque asíncrono; elige SQLite+Supabase o fixtures
 ├─ test/                         # pruebas de integración (data), fixtures de BD por versión
 ├─ .maestro/                     # flujos E2E
 └─ docs/
@@ -119,6 +121,7 @@ finance-girl/
 | `src/application` | `domain`, `lib` | `react-native`, `expo*`, `data` concreto (recibe puertos por inyección) |
 | `src/data` | `domain`, `lib`, `expo-sqlite` (solo en `data/driver/expo`) | `ui`, `app/`, `application` |
 | `src/fixtures` | `domain`, `lib` | `data`, `ui`, `app/` |
+| `src/platform` | `domain`, `data`, `remote`, tipos de `features`, Expo | `app/` (solo lo importa `composition.tsx`, con `import()` diferido para `device.ts`) |
 | `src/ui` | `domain` (tipos y formato), `application`, `lib`, RN/Expo | `data` (excepto vía `composition.ts`), SQL |
 | `app/` | `ui`, `application`, `composition.ts` | `data/**` directo, `expo-sqlite` |
 
@@ -526,7 +529,7 @@ A partir de ahí, cualquier cambio en 1–3 o 5 exige un PR con la etiqueta `con
 | B4 Spike de gráficas | §6. **Excepción:** puede empezar en paralelo a la Fase A, porque solo depende del proyecto base (coherente con ROADMAP) | ADR 0002 aceptado (o la sección correspondiente del ADR que indique ROADMAP) |
 | B5 CI | Jobs de §8 y perfiles EAS | Protección de rama activa |
 
-**Integración:** en `src/composition.ts` se cambian las implementaciones InMemory por las SQLite, sin tocar la UI. El gate de salida de M0 es el presupuesto de rendimiento de §3.3 medido con 50k movimientos en el dispositivo de referencia.
+**Integración (hecha, B-24):** `src/composition.tsx` carga `src/platform/device.ts`, que abre SQLite (`openAppDatabase`) y, si la build trae `EXPO_PUBLIC_SUPABASE_*`, crea Auth + `SyncRunner`; sin esa configuración la app queda en modo solo local. `EXPO_PUBLIC_FIXTURE` (y la web) siguen usando los datos de ejemplo. La UI no cambió. El gate de salida de M0 es el presupuesto de rendimiento de §3.3 medido con 50k movimientos en el dispositivo de referencia.
 
 ---
 

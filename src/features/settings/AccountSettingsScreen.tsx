@@ -36,6 +36,8 @@ export function authErrorMessage(code: AuthErrorCode): string {
       return 'El código no es correcto. Revísalo e inténtalo de nuevo.';
     case 'CODE_EXPIRED':
       return 'El código caducó. Pide uno nuevo.';
+    case 'RATE_LIMITED':
+      return 'Demasiados intentos. Espera un momento y vuelve a intentarlo.';
     case 'CANCELLED':
       return 'Se canceló el inicio de sesión.';
     case 'NETWORK':

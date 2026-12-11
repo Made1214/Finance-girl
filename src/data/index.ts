@@ -24,3 +24,4 @@ export { bucketSql, DEFAULT_PAGE_SIZE } from './repositories/movements';
 export { AccountHasMovements, NotFound, triggerCodeOf, type TriggerCode } from './errors';
 export { OUTBOX_BATCH_SIZE } from './sync';
 export { createSqliteRepositories, type SqliteDataLayer } from './factory';
+export { wipeAllLocalData } from './maintenance';

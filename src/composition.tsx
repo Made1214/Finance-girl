@@ -1,14 +1,13 @@
 /**
  * Raíz de composición (ARCHITECTURE §2): el único lugar que elige implementaciones concretas.
- * Por ahora usa los repositorios en memoria de src/fixtures (B-11); al integrar (B-24) se
- * sustituyen por SQLite (src/data) y Supabase (src/remote) cambiando solo este archivo.
- *
- * Escenario de la demo: variable EXPO_PUBLIC_FIXTURE = ej01 (por defecto) | card | multi |
- * empty (instalación nueva, con onboarding) | generated (datos sintéticos de 12 meses).
+ * En el teléfono usa SQLite (src/data) y, si hay configuración, Supabase (src/remote), ensamblados
+ * en src/platform/device.ts. Con EXPO_PUBLIC_FIXTURE = ej01 | card | multi | empty | generated
+ * (o en web) usa los datos de ejemplo en memoria de src/fixtures, para demos y capturas.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import * as Crypto from 'expo-crypto';
-import { createElement, useContext, useEffect, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useState, type ReactNode } from 'react';
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import {
   asCivilDate,
   asUtcTimestamp,
@@ -33,6 +32,7 @@ import {
   type Scenario,
   type ScenarioName,
 } from '@/fixtures';
+import { Banner, Button, Screen } from '@/ui';
 
 /** Reloj del sistema (D-10): `today()` con los métodos locales de Date, `now()` en UTC ISO. */
 export const systemClock: Clock = {
@@ -151,12 +151,55 @@ export function createFixtureDependencies(options: FixtureOptions = {}): {
   return { deps, db };
 }
 
-/** Elección de implementaciones para la app. B-24: aquí se conectan SQLite y Supabase. */
-export function createAppDependencies(): AppDependencies {
-  const env = process.env.EXPO_PUBLIC_FIXTURE;
+/** Escenario de demo pedido con EXPO_PUBLIC_FIXTURE, o null para usar la base real. */
+export function fixtureFromEnv(
+  value: string | undefined = process.env.EXPO_PUBLIC_FIXTURE,
+): ScenarioName | 'generated' | null {
   const names: readonly string[] = [...Object.keys(SCENARIOS), 'generated'];
-  const scenario = env !== undefined && names.includes(env) ? (env as ScenarioName) : 'ej01';
-  return createFixtureDependencies({ scenario }).deps;
+  return value !== undefined && names.includes(value)
+    ? (value as ScenarioName | 'generated')
+    : null;
+}
+
+export type AppBootstrap =
+  | {
+      readonly status: 'ready';
+      readonly deps: AppDependencies;
+      /** true: la base es de una versión más nueva de la app; se puede ver, no modificar. */
+      readonly readOnly: boolean;
+      readonly dispose: () => void;
+    }
+  | { readonly status: 'failed'; readonly error: unknown };
+
+/**
+ * Elección de implementaciones para la app (B-24): SQLite en el teléfono y, si la build trae
+ * EXPO_PUBLIC_SUPABASE_*, cuenta opcional con sincronización. Con EXPO_PUBLIC_FIXTURE (o en web,
+ * que solo se usa para revisar pantallas) usa los datos de ejemplo en memoria.
+ */
+export async function createAppDependencies(): Promise<AppBootstrap> {
+  const fixture = fixtureFromEnv();
+  if (fixture !== null || Platform.OS === 'web') {
+    const { deps } = createFixtureDependencies({ scenario: fixture ?? 'ej01' });
+    return { status: 'ready', deps, readOnly: false, dispose: () => undefined };
+  }
+  try {
+    const { createDeviceRuntime } = await import('./platform/device');
+    const localeTag = deviceLocaleTag();
+    const runtime = await createDeviceRuntime({
+      clock: systemClock,
+      ids: cryptoIds,
+      localeTag,
+      region: regionOf(localeTag),
+    });
+    return {
+      status: 'ready',
+      deps: runtime.deps,
+      readOnly: runtime.readOnly,
+      dispose: runtime.dispose,
+    };
+  } catch (error) {
+    return { status: 'failed', error };
+  }
 }
 
 /** Al terminar una sincronización, invalida todas las consultas (ARCHITECTURE §10.1). */
@@ -179,26 +222,103 @@ export interface AppProvidersProps {
   /** Inyección explícita (pruebas). Sin ella, se crean las dependencias de la app. */
   readonly deps?: AppDependencies;
   readonly queryClient?: QueryClient;
+  /** Arranque alternativo (pruebas de los estados de carga, error y solo lectura). */
+  readonly bootstrap?: () => Promise<AppBootstrap>;
 }
+
+type LoadState = { readonly status: 'loading' } | { readonly status: 'inherited' } | AppBootstrap;
 
 /**
  * Proveedor raíz: dependencias + TanStack Query. Si ya hay un proveedor por encima (p. ej. el
- * envoltorio de una prueba), lo reutiliza sin crear otra base.
+ * envoltorio de una prueba), lo reutiliza sin crear otra base. Mientras abre la base muestra un
+ * indicador; si falla, un mensaje con "Reintentar".
  */
 export function AppProviders(props: AppProvidersProps) {
   const parent = useContext(DepsContext);
-  const [deps] = useState<AppDependencies | null>(() =>
-    parent !== null && props.deps === undefined ? null : (props.deps ?? createAppDependencies()),
+  const injected = props.deps;
+  const [state, setState] = useState<LoadState>(() =>
+    injected !== undefined
+      ? { status: 'ready', deps: injected, readOnly: false, dispose: () => undefined }
+      : parent !== null
+        ? { status: 'inherited' }
+        : { status: 'loading' },
   );
+  const [attempt, setAttempt] = useState(0);
   const [client] = useState(() => props.queryClient ?? createQueryClient());
-  if (deps === null) return props.children;
-  return createElement(
-    DepsContext.Provider,
-    { value: deps },
-    createElement(
-      QueryClientProvider,
-      { client },
-      createElement(SyncInvalidation, { sync: deps.sync, client }, props.children),
-    ),
-  );
+  const [bootstrap] = useState(() => props.bootstrap ?? createAppDependencies);
+  const needsBoot = injected === undefined && parent === null;
+
+  useEffect(() => {
+    if (!needsBoot) return;
+    let cancelled = false;
+    let dispose: (() => void) | null = null;
+    void bootstrap().then((result) => {
+      if (cancelled) {
+        if (result.status === 'ready') result.dispose();
+        return;
+      }
+      if (result.status === 'ready') dispose = result.dispose;
+      setState(result);
+    });
+    return () => {
+      cancelled = true;
+      dispose?.();
+    };
+  }, [attempt, bootstrap, needsBoot]);
+
+  switch (state.status) {
+    case 'inherited':
+      return props.children;
+    case 'loading':
+      return (
+        <View style={styles.center} testID="app-boot-loading">
+          <ActivityIndicator size="large" accessibilityLabel="Abriendo tus datos" />
+        </View>
+      );
+    case 'failed':
+      return (
+        <Screen testID="app-boot-failed">
+          <Banner
+            tone="error"
+            title="No se pudieron abrir tus datos"
+            message="Cierra la app y vuelve a abrirla. Si sigue pasando, no desinstales la app: tus datos siguen en el teléfono."
+          />
+          <Button
+            label="Reintentar"
+            onPress={() => {
+              setState({ status: 'loading' });
+              setAttempt((n) => n + 1);
+            }}
+          />
+        </Screen>
+      );
+    case 'ready':
+      return (
+        <DepsContext.Provider value={state.deps}>
+          <QueryClientProvider client={client}>
+            <SyncInvalidation sync={state.deps.sync} client={client}>
+              {state.readOnly ? (
+                <View style={styles.fill}>
+                  {/* Base de una versión más nueva (ARCHITECTURE §4.3). */}
+                  <Banner
+                    tone="warning"
+                    title="Actualiza la app"
+                    message="Tus datos se guardaron con una versión más nueva de Finance Girl. Puedes verlos, pero para hacer cambios actualiza la app desde la tienda."
+                    testID="app-read-only"
+                  />
+                  <View style={styles.fill}>{props.children}</View>
+                </View>
+              ) : (
+                props.children
+              )}
+            </SyncInvalidation>
+          </QueryClientProvider>
+        </DepsContext.Provider>
+      );
+  }
 }
+
+const styles = StyleSheet.create({
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  fill: { flex: 1 },
+});
