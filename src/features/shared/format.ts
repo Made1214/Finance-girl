@@ -91,7 +91,13 @@ export function formatMonthShort(ym: YearMonth): string {
   return `${MONTHS_SHORT[m - 1]} ${y}`;
 }
 
-/** "diciembre de 2026", "año 2026" o "2 dic 2026 – 3 dic 2026". */
+/** "dic" (eje X de la evolución; el año va en el detalle y en la tabla). */
+export function formatMonthAxis(ym: YearMonth): string {
+  const { m } = parts(`${ym}-01`);
+  return MONTHS_SHORT[m - 1] ?? '';
+}
+
+/** "diciembre de 2026", "año 2026"" o "2 dic 2026 – 3 dic 2026". */
 export function formatPeriod(p: Period): string {
   switch (p.kind) {
     case 'month':

@@ -306,6 +306,8 @@ Condiciones para pasar a B: un requisito de Frente 4 o de una tienda o regulaci�
 
 ## 6. Gráficas — plan del spike (M0)
 
+> **Resultado:** [ADR 0003](adr/0003-graficas.md) adopta C3 (`react-native-svg` con geometría propia). C1 queda descartada por K1 (sus dependencias de Skia no encajan con Expo SDK 58). Las mediciones en dispositivo de §6.3 (K2, K3, K6) quedan como condición de verificación del ADR.
+
 La decisión queda diferida al spike (D-18). Duración máxima: **5 días hábiles**. Entregable: `docs/adr/0003-graficas.md` con mediciones y la matriz rellenada.
 
 ### 6.1 Candidatas (datos del registro npm y repositorios, consultados el 2026-12-10)

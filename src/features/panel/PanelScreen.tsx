@@ -28,6 +28,7 @@ import {
 import { useDeps } from '@/features/shared/deps';
 import {
   formatMediumDate,
+  formatMonthAxis,
   formatMonthLong,
   formatMonthShort,
   formatPeriod,
@@ -60,6 +61,7 @@ import {
   Section,
   SegmentedControl,
   spacing,
+  trimZeroDecimals,
   useChartAdapter,
 } from '@/ui';
 import { useEvolution, type Evolution } from './usePanelData';
@@ -625,9 +627,10 @@ function EvolutionBlock(
               )
               .join('; ')}`}
             series={[
-              { key: 'income', label: 'Ingresos' },
-              { key: 'expense', label: 'Gastos' },
+              { key: 'income', label: 'Ingresos', tone: 'income' },
+              { key: 'expense', label: 'Gastos', tone: 'expense' },
             ]}
+            formatTick={(v) => trimZeroDecimals(money(v), fmt.locale.decimal)}
             groups={rows.map((r) => ({
               key: r.month,
               label: `${formatMonthShort(r.month)}${r.hasMovements ? '' : ' · Sin movimientos'}`,
@@ -636,6 +639,9 @@ function EvolutionBlock(
                 { value: Math.max(0, r.netExpense), valueText: money(r.netExpense) },
               ],
               note: `Flujo neto ${money(r.netFlow)} · Saldo al cierre ${money(r.closingBalance)}`,
+              axisLabel: formatMonthAxis(r.month),
+              empty: !r.hasMovements,
+              testID: TestIds.panel.evolutionMonth(r.month),
               accessibilityLabel: `${formatMonthLong(r.month)}${r.hasMovements ? '' : ', sin movimientos'}. Ingresos ${money(r.income)}, gastos ${money(r.netExpense)}, flujo neto ${money(r.netFlow)}, saldo al cierre ${money(r.closingBalance)}`,
               onPress: openMonth(r.month),
             }))}

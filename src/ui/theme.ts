@@ -20,8 +20,11 @@ export interface Palette {
   readonly warningBg: string;
   readonly errorBg: string;
   readonly chip: string;
-  readonly chartA: string;
-  readonly chartB: string;
+  /** Series validadas con validate_palette (ADR 0003): CVD ΔE ≥ 13,8 y ≥ 3:1 sobre surface. */
+  readonly chartExpense: string;
+  readonly chartIncome: string;
+  /** Rejilla recesiva; la línea base usa `border`. */
+  readonly chartGrid: string;
   readonly overlay: string;
 }
 
@@ -40,8 +43,9 @@ export const lightPalette: Palette = {
   warningBg: '#FFF1D6',
   errorBg: '#FCEDEC',
   chip: '#F3E3EE',
-  chartA: '#7A1F5C',
-  chartB: '#2E5E8C',
+  chartExpense: '#C7407A',
+  chartIncome: '#2A78D6',
+  chartGrid: '#E4DCE2',
   overlay: 'rgba(0,0,0,0.45)',
 };
 
@@ -60,8 +64,9 @@ export const darkPalette: Palette = {
   warningBg: '#3A2C10',
   errorBg: '#3B1A1A',
   chip: '#3A2B34',
-  chartA: '#F2B8D6',
-  chartB: '#9CCBFB',
+  chartExpense: '#E2649A',
+  chartIncome: '#4B9CF0',
+  chartGrid: '#3A333E',
   overlay: 'rgba(0,0,0,0.6)',
 };
 

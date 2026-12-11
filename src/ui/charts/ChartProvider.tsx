@@ -4,11 +4,11 @@ import { Button } from '../Button';
 import { DataTable, type DataTableProps } from '../DataTable';
 import { spacing } from '../theme';
 import type { ChartAdapter } from './ChartAdapter';
-import { viewChartAdapter } from './ViewCharts';
+import { svgChartAdapter } from './SvgCharts';
 
-const ChartAdapterContext = createContext<ChartAdapter>(viewChartAdapter);
+const ChartAdapterContext = createContext<ChartAdapter>(svgChartAdapter);
 
-/** Inyecta otra implementación de gráficas (tras el spike B-08) sin tocar las pantallas. */
+/** Inyecta otra implementación de gráficas (ADR 0003) sin tocar las pantallas. */
 export function ChartAdapterProvider(props: { adapter: ChartAdapter; children: ReactNode }) {
   return (
     <ChartAdapterContext.Provider value={props.adapter}>

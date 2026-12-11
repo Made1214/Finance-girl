@@ -3,7 +3,7 @@ import { AppText } from '../AppText';
 import { MIN_TOUCH, radius, spacing, useTheme } from '../theme';
 import type { BarChartProps, ChartAdapter, GroupedBarChartProps } from './ChartAdapter';
 
-/** Implementación provisional sin dependencias: barras con View (sustituible, ADR 0003). */
+/** Barras con View: horizontales siempre, y columnas agrupadas como lista con texto grande (ADR 0003). */
 
 function Track(props: { fraction: number; color: string; hollow?: boolean; border: string }) {
   const pct = Math.max(0, Math.min(1, props.fraction)) * 100;
@@ -48,7 +48,11 @@ function BarChart(props: BarChartProps) {
                 </AppText>
               ) : null}
             </View>
-            <Track fraction={max > 0 ? b.value / max : 0} color={p.chartA} border={p.border} />
+            <Track
+              fraction={max > 0 ? b.value / max : 0}
+              color={p.chartExpense}
+              border={p.border}
+            />
           </>
         );
         return b.onPress !== undefined ? (
@@ -82,7 +86,6 @@ function BarChart(props: BarChartProps) {
 function GroupedBarChart(props: GroupedBarChartProps) {
   const p = useTheme();
   const max = Math.max(0, ...props.groups.flatMap((g) => g.values.map((v) => v.value)));
-  const colors = [p.chartA, p.chartB];
   return (
     <View accessibilityLabel={props.summary} style={styles.chart}>
       <AppText variant="caption" tone="muted" accessibilityLabel={props.summary}>
@@ -102,8 +105,8 @@ function GroupedBarChart(props: GroupedBarChartProps) {
                   </AppText>
                   <Track
                     fraction={max > 0 ? v.value / max : 0}
-                    color={colors[i % colors.length] ?? p.chartA}
-                    hollow={i % 2 === 1}
+                    color={s.tone === 'income' ? p.chartIncome : p.chartExpense}
+                    hollow={s.tone === 'income'}
                     border={p.border}
                   />
                 </View>

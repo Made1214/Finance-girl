@@ -35,6 +35,9 @@ export const TestIds = {
     merchantMetricAmount: 'panel-merchant-metric-amount',
     merchantMetricFrequency: 'panel-merchant-metric-frequency',
     syncBanner: 'panel-sync-banner',
+    evolutionMonth: (month: string) => `panel-evolution-${month}`,
+    evolutionDetail: 'chart-columns-detail',
+    evolutionOpen: 'chart-columns-open',
   },
   movementForm: {
     type: (type: string) => `movement-type-${type}`,

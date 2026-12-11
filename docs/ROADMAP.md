@@ -156,7 +156,7 @@ Mientras no se cumplan, la vía soportada es la importación CSV de M3.
 | DA-02 | Moneda principal | Onboarding, capturas de tienda | El usuario elige moneda en el onboarding; ejemplos en moneda genérica |
 | DA-03 | Tipo de cuenta de desarrollador (personal u organización) | Plazos de M1 (pruebas cerradas) | Ver RELEASE |
 | DA-04 | ~~¿Adelantar el respaldo completo de M3 a M1?~~ | — | **Resuelta por D-21:** la sincronización en la nube entra en M1 |
-| DA-05 | Librería de gráficas | B-22 | Se decide con el spike B-08 (ADR 0003); si ninguna candidata pasa, SVG + d3 a medida |
+| DA-05 | Librería de gráficas | B-22 | **Resuelta** por [ADR 0003](adr/0003-graficas.md): `react-native-svg` con geometría propia; queda la verificación en dispositivos físicos |
 | DA-10 | Plan de Supabase en producción (los proyectos gratuitos se pausan tras 1 semana sin actividad) y región de los servidores | Costo mensual, política de privacidad | Plan gratuito durante el desarrollo |
 | DA-07 | ¿Cuenta de organización obligatoria en Play para esta app? Play la exige para "productos y servicios financieros"; falta confirmar si un registro manual de gastos entra en esa categoría | Calendario y costo de M1 (D-U-N-S) | Preparar ambas opciones; consultar al soporte de Play antes de B-30 |
 | DA-08 | Dominio y correo de soporte para la política de privacidad | B-31 | Sitio estático gratuito provisional |
