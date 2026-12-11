@@ -93,5 +93,9 @@ export const TestIds = {
     syncNow: 'settings-sync-now',
     signOut: 'settings-sign-out',
     deleteAccount: 'settings-delete-account',
+    /** Campo donde se escribe la palabra de confirmación del borrado total (CA-DAT-03-4). */
+    deleteAllInput: 'settings-delete-all-input',
+    /** Botón que confirma el borrado total (CA-DAT-03-4). */
+    deleteAllConfirm: 'settings-delete-all-confirm',
   },
 } as const;

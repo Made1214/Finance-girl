@@ -1,16 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { AccountsScreen } from '@/features/accounts/AccountsScreen';
 
-export default function CuentasScreen() {
-  return (
-    <View style={styles.container}>
-      <Text accessibilityRole="header" style={styles.title}>
-        Cuentas
-      </Text>
-    </View>
-  );
+export default function AccountsRoute() {
+  return <AccountsScreen />;
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 24, fontWeight: '600' },
-});
