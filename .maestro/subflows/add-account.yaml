@@ -1,0 +1,27 @@
+# Crea una cuenta desde la pestaña Cuentas (CTA-01). La moneda queda la principal por defecto.
+appId: com.financegirl.app
+env:
+  ACCOUNT_KIND: ${ACCOUNT_KIND || "bank"}
+  OPENING_BALANCE: ${OPENING_BALANCE || "0"}
+---
+- tapOn:
+    id: tab-accounts
+- tapOn:
+    id: accounts-add
+- tapOn:
+    id: account-form-name
+- inputText: ${ACCOUNT_NAME}
+- runFlow: dismiss-keyboard.yaml
+- tapOn:
+    id: account-form-kind-${ACCOUNT_KIND}
+- tapOn:
+    id: account-form-balance
+- inputText: ${OPENING_BALANCE}
+- runFlow: dismiss-keyboard.yaml
+- tapOn:
+    id: account-form-save
+- extendedWaitUntil:
+    visible:
+      id: accounts-row-.*
+      text: .*${ACCOUNT_NAME}.*
+    timeout: 10000

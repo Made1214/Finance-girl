@@ -1,0 +1,47 @@
+# Inicio de sesión con código por correo (DAT-05). Debe empezar en la pantalla con signin-email.
+# Parámetros: E2E_EMAIL; MAILPIT_URL (Supabase local) u OTP_CODE (código fijo de un entorno de prueba).
+appId: com.financegirl.app
+env:
+  MAILPIT_URL: ${MAILPIT_URL || "http://127.0.0.1:54324"}
+  OTP_CODE: ${OTP_CODE || ""}
+  OTP_LENGTH: ${OTP_LENGTH || "6"}
+---
+- extendedWaitUntil:
+    visible:
+      id: signin-email
+    timeout: 15000
+- runScript:
+    file: ../scripts/fetch-otp.js
+    env:
+      MODE: mark
+      EMAIL: ${E2E_EMAIL}
+      MAILPIT_URL: ${MAILPIT_URL}
+      OTP_CODE: ${OTP_CODE}
+      OTP_LENGTH: ${OTP_LENGTH}
+- tapOn:
+    id: signin-email
+- inputText: ${E2E_EMAIL}
+- runFlow: dismiss-keyboard.yaml
+- tapOn:
+    id: signin-send-code
+- extendedWaitUntil:
+    visible:
+      id: signin-code
+    timeout: 30000
+- runScript:
+    file: ../scripts/fetch-otp.js
+    env:
+      MODE: fetch
+      EMAIL: ${E2E_EMAIL}
+      MAILPIT_URL: ${MAILPIT_URL}
+      OTP_CODE: ${OTP_CODE}
+      OTP_LENGTH: ${OTP_LENGTH}
+- assertTrue:
+    condition: ${output.otpCode != null}
+    label: Se obtuvo el código de acceso
+- tapOn:
+    id: signin-code
+- inputText: ${output.otpCode}
+- runFlow: dismiss-keyboard.yaml
+- tapOn:
+    id: signin-verify

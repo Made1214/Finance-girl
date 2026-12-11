@@ -1,0 +1,24 @@
+# D-11 / PAN-05: tocar una cifra del panel abre el historial filtrado y su total es igual a la cifra.
+# Parámetros: PANEL_TESTID, CURRENCY, EXPECTED_MINOR.
+appId: com.financegirl.app
+env:
+  CURRENCY: ${CURRENCY || "MXN"}
+---
+- tapOn:
+    id: tab-panel
+- runFlow:
+    file: assert-amount.yaml
+    env:
+      TARGET_TESTID: ${PANEL_TESTID}
+      EXPECTED_MINOR: ${EXPECTED_MINOR}
+- evalScript: ${output.panelMinor = output.amountMinor}
+- tapOn:
+    id: ${PANEL_TESTID}
+- runFlow:
+    file: assert-amount.yaml
+    env:
+      TARGET_TESTID: history-total-${CURRENCY}
+      EXPECTED_MINOR: ${EXPECTED_MINOR}
+- assertTrue:
+    condition: ${output.amountMinor == output.panelMinor}
+    label: Total del historial filtrado = cifra del panel (D-11)

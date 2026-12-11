@@ -1,0 +1,45 @@
+# Caso EJ-01 (D-08, F-EJ01) por la interfaz, desde una instalación nueva:
+# Principal 1.000 y Ahorros 0; ingreso 500 (Salario), gasto 120 (Comida, "Café Luna"),
+# transferencia 200 Principal → Ahorros. Los UUID son las categorías semilla (src/domain/model/seed.ts).
+appId: com.financegirl.app
+env:
+  CURRENCY: ${CURRENCY || "MXN"}
+  SALARY_CATEGORY_ID: 1368fd75-ef3f-40ea-a167-cb0b24592dc2
+  FOOD_CATEGORY_ID: d408ccaa-2e2c-40bb-8d69-e7a9e438a83c
+---
+- runFlow: launch-clean.yaml
+- runFlow:
+    file: complete-onboarding.yaml
+    env:
+      CURRENCY: ${CURRENCY}
+      ACCOUNT_NAME: Principal
+      ACCOUNT_KIND: bank
+      OPENING_BALANCE: '1000'
+- runFlow:
+    file: add-account.yaml
+    env:
+      ACCOUNT_NAME: Ahorros
+      ACCOUNT_KIND: bank
+      OPENING_BALANCE: '0'
+- runFlow:
+    file: add-movement.yaml
+    env:
+      TYPE: income
+      AMOUNT: '500'
+      ACCOUNT_NAME: Principal
+      CATEGORY_ID: ${SALARY_CATEGORY_ID}
+- runFlow:
+    file: add-movement.yaml
+    env:
+      TYPE: expense
+      AMOUNT: '120'
+      ACCOUNT_NAME: Principal
+      CATEGORY_ID: ${FOOD_CATEGORY_ID}
+      MERCHANT: Café Luna
+- runFlow:
+    file: add-movement.yaml
+    env:
+      TYPE: transfer
+      AMOUNT: '200'
+      ACCOUNT_NAME: Principal
+      COUNTER_ACCOUNT_NAME: Ahorros

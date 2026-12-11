@@ -1,0 +1,40 @@
+# B-38 / EJ-S3, teléfono A: registra EJ-01 sin cuenta, crea la cuenta y sube los datos.
+# CA-DAT-05-2, CA-DAT-05-4. Se ejecuta con e2e/two-devices.sh (no forma parte de la suite).
+# Parámetros: E2E_EMAIL (obligatorio, único por ejecución), CURRENCY, MAILPIT_URL u OTP_CODE.
+appId: com.financegirl.app
+name: Dos dispositivos — A registra y sincroniza
+tags:
+  - two-devices
+  - sync
+env:
+  CURRENCY: ${CURRENCY || "MXN"}
+---
+- assertTrue:
+    condition: ${typeof E2E_EMAIL !== 'undefined' && E2E_EMAIL != ''}
+    label: Falta el parámetro E2E_EMAIL (-e E2E_EMAIL=...)
+- runFlow:
+    file: ../subflows/seed-ej01.yaml
+    env:
+      CURRENCY: ${CURRENCY}
+- runFlow:
+    file: ../subflows/assert-ej01.yaml
+    env:
+      CURRENCY: ${CURRENCY}
+- tapOn:
+    id: tab-settings
+- tapOn:
+    id: settings-account
+- runFlow: ../subflows/sign-in-email.yaml
+# Ajustes → Cuenta muestra "Sincronizado" (CA-DAT-05-2) cuando la subida terminó.
+- extendedWaitUntil:
+    visible:
+      id: settings-sync-status
+    timeout: 30000
+- tapOn:
+    id: settings-sync-now
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: settings-sync-status
+      text: .*Sincronizado.*
+    timeout: 60000

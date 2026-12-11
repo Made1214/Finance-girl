@@ -373,7 +373,7 @@ erDiagram
 
 Lista definitiva, alineada con la propuesta de Producto ([PRODUCT, MOV-07](PRODUCT.md)).
 
-- Se insertan en la migración 1 con estos UUID fijos, `created_at = updated_at =` el instante de la migración y `sort_order` según la tabla.
+- Se insertan en la migración 1 con estos UUID fijos, versión fija `created_at = updated_at = 2000-01-01T00:00:00.000Z`, `updated_by = 00000000-0000-4000-8000-000000000000` (C-24) y `sort_order` según la tabla.
 - Se pueden renombrar y archivar como cualquier otra categoría; el ID no cambia.
 - Los nombres están en español. Si en el futuro hay otros idiomas, se traducirá solo el nombre visible de las semillas que el usuario no haya renombrado (ver [preguntas abiertas](#preguntas-abiertas)).
 

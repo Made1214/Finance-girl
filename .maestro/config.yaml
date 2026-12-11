@@ -1,0 +1,7 @@
+# Espacio de trabajo Maestro de Finance Girl (docs/TESTING.md §4).
+# Solo los flujos de la raíz forman la suite; subflows/ son piezas reutilizables y sync/ (dos
+# dispositivos, B-38) se lanza aparte con e2e/two-devices.sh.
+flows:
+  - '*'
+excludeTags:
+  - two-devices

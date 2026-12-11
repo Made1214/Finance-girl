@@ -1,0 +1,50 @@
+# CTA-03: archivar Ahorros conserva su historial y su saldo en el combinado.
+# CA-CTA-03-1 y CA-CTA-03-3 (R-07, TX-16).
+appId: com.financegirl.app
+name: Archivar conserva el historial
+tags:
+  - critical
+  - accounts
+env:
+  CURRENCY: ${CURRENCY || "MXN"}
+---
+- runFlow:
+    file: subflows/seed-ej01.yaml
+    env:
+      CURRENCY: ${CURRENCY}
+- tapOn:
+    id: tab-accounts
+- tapOn:
+    id: accounts-row-.*
+    text: .*Ahorros.*
+- tapOn:
+    id: account-archive
+- tapOn:
+    id: account-archive-confirm
+# El combinado sigue en 1.380,00 y la nota TX-16 menciona los 200,00 archivados.
+- runFlow:
+    file: subflows/assert-amount.yaml
+    env:
+      TARGET_TESTID: accounts-combined-${CURRENCY}
+      EXPECTED_MINOR: '138000'
+- runFlow:
+    file: subflows/assert-amount.yaml
+    env:
+      TARGET_TESTID: accounts-archived-note-${CURRENCY}
+      EXPECTED_MINOR: '20000'
+- tapOn:
+    id: tab-panel
+- runFlow:
+    file: subflows/assert-amount.yaml
+    env:
+      TARGET_TESTID: panel-combined-balance-${CURRENCY}
+      EXPECTED_MINOR: '138000'
+# El historial sigue mostrando la transferencia Principal → Ahorros, también tras reabrir.
+- runFlow: subflows/assert-ej01-history.yaml
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: panel-add-movement
+    timeout: 20000
+- runFlow: subflows/assert-ej01-history.yaml

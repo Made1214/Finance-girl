@@ -1,0 +1,53 @@
+# DAT-04: onboarding en ≤ 3 pantallas, reinicio a mitad y persistencia al terminar.
+# CA-DAT-04-1, CA-DAT-04-4, CA-DAT-04-5.
+appId: com.financegirl.app
+name: Onboarding
+tags:
+  - critical
+  - onboarding
+env:
+  CURRENCY: ${CURRENCY || "MXN"}
+---
+- runFlow: subflows/launch-clean.yaml
+- assertVisible:
+    id: onboarding-have-account
+# CA-DAT-04-4: cerrar en la pantalla Moneda reinicia el onboarding y no crea cuentas.
+- tapOn:
+    id: onboarding-start
+- extendedWaitUntil:
+    visible:
+      id: onboarding-currency-search
+    timeout: 10000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: onboarding-start
+    timeout: 20000
+# CA-DAT-04-1: Bienvenida → Moneda → Primera cuenta → panel.
+- runFlow:
+    file: subflows/complete-onboarding.yaml
+    env:
+      CURRENCY: ${CURRENCY}
+      ACCOUNT_NAME: Principal
+      ACCOUNT_KIND: bank
+      OPENING_BALANCE: '1000'
+- runFlow:
+    file: subflows/assert-amount.yaml
+    env:
+      TARGET_TESTID: panel-income-${CURRENCY}
+      EXPECTED_MINOR: '0'
+- runFlow:
+    file: subflows/assert-account-balance.yaml
+    env:
+      ACCOUNT_NAME: Principal
+      EXPECTED_MINOR: '100000'
+# CA-DAT-04-5: al reabrir se abre el panel, no el onboarding.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: panel-add-movement
+    timeout: 20000
+- assertNotVisible:
+    id: onboarding-start

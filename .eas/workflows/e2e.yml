@@ -1,0 +1,48 @@
+# E2E con Maestro en EAS Workflows (ARCHITECTURE §8, docs/TESTING.md §4.3).
+# NO corre en cada PR (costo): de noche y antes de cada release.
+#   - Noche: `on.schedule` (requiere plan de pago de EAS; solo en la rama por defecto, hora GMT).
+#   - Antes de release, o sin plan de pago: `npx eas-cli@latest workflow:run .eas/workflows/e2e.yml`
+# Los flujos de dos dispositivos (.maestro/sync/, B-38) no entran aquí: ver e2e/two-devices.sh.
+name: E2E Maestro
+
+on:
+  schedule:
+    - cron: '23 4 * * *'
+
+jobs:
+  build_android:
+    name: Build Android (e2e-test)
+    type: build
+    params:
+      platform: android
+      profile: e2e-test
+
+  build_ios:
+    name: Build iOS Simulator (e2e-test)
+    type: build
+    params:
+      platform: ios
+      profile: e2e-test
+
+  maestro_android:
+    name: Maestro Android
+    type: maestro
+    needs: [build_android]
+    runs_on: linux-large-nested-virtualization
+    params:
+      build_id: ${{ needs.build_android.outputs.build_id }}
+      flow_path: ./.maestro
+      retries: 1
+      record_screen: true
+      device_identifier: pixel_6
+      android_system_image_package: system-images;android-36;google_apis;x86_64
+
+  maestro_ios:
+    name: Maestro iOS
+    type: maestro
+    needs: [build_ios]
+    params:
+      build_id: ${{ needs.build_ios.outputs.build_id }}
+      flow_path: ./.maestro
+      retries: 1
+      record_screen: true

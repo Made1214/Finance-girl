@@ -1,0 +1,10 @@
+# Instalación "nueva": borra datos de la app y, en iOS, el llavero (sesión en expo-secure-store).
+appId: com.financegirl.app
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-start
+    timeout: 20000

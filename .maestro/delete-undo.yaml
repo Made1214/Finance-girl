@@ -1,0 +1,84 @@
+# MOV-06: borrar sin diálogo, deshacer y borrado definitivo (R-01).
+# CA-MOV-06-1, CA-MOV-06-2 y CA-MOV-06-7 (aplicado al gasto de 120,00).
+appId: com.financegirl.app
+name: Borrar y deshacer
+tags:
+  - critical
+  - movements
+env:
+  CURRENCY: ${CURRENCY || "MXN"}
+---
+- runFlow:
+    file: subflows/seed-ej01.yaml
+    env:
+      CURRENCY: ${CURRENCY}
+# Borrar el gasto: desaparece y aparece "Deshacer".
+- tapOn:
+    id: tab-history
+- tapOn:
+    id: history-row-.*
+    text: .*120[.,]00.*
+- tapOn:
+    id: movement-delete
+- extendedWaitUntil:
+    visible:
+      id: history-undo
+    timeout: 5000
+- assertNotVisible:
+    id: history-row-.*
+    text: .*120[.,]00.*
+# Deshacer: el gasto vuelve y Principal vuelve a 1.180,00.
+- tapOn:
+    id: history-undo
+- assertVisible:
+    id: history-row-.*
+    text: .*120[.,]00.*
+- runFlow:
+    file: subflows/assert-account-balance.yaml
+    env:
+      ACCOUNT_NAME: Principal
+      EXPECTED_MINOR: '118000'
+- tapOn:
+    id: tab-panel
+- runFlow:
+    file: subflows/assert-amount.yaml
+    env:
+      TARGET_TESTID: panel-expenses-${CURRENCY}
+      EXPECTED_MINOR: '12000'
+# Borrar sin deshacer: tras ~5 s el aviso desaparece y el borrado es definitivo al reabrir.
+- tapOn:
+    id: tab-history
+- tapOn:
+    id: history-row-.*
+    text: .*120[.,]00.*
+- tapOn:
+    id: movement-delete
+- extendedWaitUntil:
+    visible:
+      id: history-undo
+    timeout: 5000
+- extendedWaitUntil:
+    notVisible:
+      id: history-undo
+    timeout: 15000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: panel-add-movement
+    timeout: 20000
+- runFlow:
+    file: subflows/assert-amount.yaml
+    env:
+      TARGET_TESTID: panel-expenses-${CURRENCY}
+      EXPECTED_MINOR: '0'
+- runFlow:
+    file: subflows/assert-amount.yaml
+    env:
+      TARGET_TESTID: panel-net-flow-${CURRENCY}
+      EXPECTED_MINOR: '50000'
+- runFlow:
+    file: subflows/assert-account-balance.yaml
+    env:
+      ACCOUNT_NAME: Principal
+      EXPECTED_MINOR: '130000'

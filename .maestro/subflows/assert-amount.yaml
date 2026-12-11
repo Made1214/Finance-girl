@@ -1,0 +1,20 @@
+# Lee el texto accesible de TARGET_TESTID y comprueba el importe en unidades menores.
+# Parámetros: TARGET_TESTID (testID exacto o regex), EXPECTED_MINOR ("138000"), EXPONENT (2).
+appId: com.financegirl.app
+env:
+  EXPONENT: ${EXPONENT || "2"}
+---
+- extendedWaitUntil:
+    visible:
+      id: ${TARGET_TESTID}
+    timeout: 10000
+- copyTextFrom:
+    id: ${TARGET_TESTID}
+- runScript:
+    file: ../scripts/amount.js
+    env:
+      TEXT: ${maestro.copiedText}
+      EXPONENT: ${EXPONENT}
+- assertTrue:
+    condition: ${output.amountMinor == EXPECTED_MINOR}
+    label: ${TARGET_TESTID} muestra ${EXPECTED_MINOR} en unidades menores

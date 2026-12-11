@@ -1,0 +1,40 @@
+# PAN-05 / D-11: tocar una cifra del panel abre el historial filtrado con el mismo total.
+# CA-PAN-05-1 (Ingresos), mismo criterio para Gastos y para la fila de categoría Comida.
+appId: com.financegirl.app
+name: Cifra del panel = historial filtrado
+tags:
+  - critical
+  - panel
+env:
+  CURRENCY: ${CURRENCY || "MXN"}
+  FOOD_CATEGORY_ID: d408ccaa-2e2c-40bb-8d69-e7a9e438a83c
+---
+- runFlow:
+    file: subflows/seed-ej01.yaml
+    env:
+      CURRENCY: ${CURRENCY}
+- runFlow:
+    file: subflows/panel-figure-opens-history.yaml
+    env:
+      CURRENCY: ${CURRENCY}
+      PANEL_TESTID: panel-income-${CURRENCY}
+      EXPECTED_MINOR: '50000'
+# Solo el ingreso aparece en la lista filtrada.
+- assertVisible:
+    id: history-row-.*
+    text: .*500[.,]00.*
+- assertNotVisible:
+    id: history-row-.*
+    text: .*120[.,]00.*
+- runFlow:
+    file: subflows/panel-figure-opens-history.yaml
+    env:
+      CURRENCY: ${CURRENCY}
+      PANEL_TESTID: panel-expenses-${CURRENCY}
+      EXPECTED_MINOR: '12000'
+- runFlow:
+    file: subflows/panel-figure-opens-history.yaml
+    env:
+      CURRENCY: ${CURRENCY}
+      PANEL_TESTID: panel-category-${FOOD_CATEGORY_ID}
+      EXPECTED_MINOR: '12000'

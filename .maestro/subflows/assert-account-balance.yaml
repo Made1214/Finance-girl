@@ -1,0 +1,24 @@
+# Saldo de una cuenta en la pestaña Cuentas, localizando la fila por su nombre (CA-CTA-05-1).
+# Parámetros: ACCOUNT_NAME, EXPECTED_MINOR, EXPONENT (2).
+appId: com.financegirl.app
+env:
+  EXPONENT: ${EXPONENT || "2"}
+---
+- tapOn:
+    id: tab-accounts
+- extendedWaitUntil:
+    visible:
+      id: accounts-row-.*
+      text: .*${ACCOUNT_NAME}.*
+    timeout: 10000
+- copyTextFrom:
+    id: accounts-row-.*
+    text: .*${ACCOUNT_NAME}.*
+- runScript:
+    file: ../scripts/amount.js
+    env:
+      TEXT: ${maestro.copiedText}
+      EXPONENT: ${EXPONENT}
+- assertTrue:
+    condition: ${output.amountMinor == EXPECTED_MINOR}
+    label: Saldo de ${ACCOUNT_NAME} = ${EXPECTED_MINOR} en unidades menores

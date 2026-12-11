@@ -1,0 +1,44 @@
+# DAT-01: todo funciona sin conexión y los datos sobreviven a cerrar y reabrir la app.
+# CA-DAT-01-1 y CA-DAT-01-2. Modo avión solo en Android: el simulador de iOS no lo tiene
+# (la prueba en iPhone físico está en docs/TESTING.md §7).
+appId: com.financegirl.app
+name: Reabrir sin conexión conserva los datos
+tags:
+  - critical
+  - offline
+env:
+  CURRENCY: ${CURRENCY || "MXN"}
+onFlowComplete:
+  - runFlow:
+      when:
+        platform: Android
+      commands:
+        - setAirplaneMode: disabled
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setAirplaneMode: enabled
+- runFlow:
+    file: subflows/seed-ej01.yaml
+    env:
+      CURRENCY: ${CURRENCY}
+- runFlow:
+    file: subflows/assert-ej01.yaml
+    env:
+      CURRENCY: ${CURRENCY}
+# Cierre forzado y reapertura sin borrar estado (CA-DAT-01-2).
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: panel-add-movement
+    timeout: 20000
+- assertNotVisible:
+    id: onboarding-start
+- runFlow:
+    file: subflows/assert-ej01.yaml
+    env:
+      CURRENCY: ${CURRENCY}
+- runFlow: subflows/assert-ej01-history.yaml

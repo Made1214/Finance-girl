@@ -1,0 +1,19 @@
+# EJ-01 completo por la interfaz (D-08): CA-CTA-05-1, CA-PAN-01-1, CA-MOV-01-1 (registro),
+# CA-MOV-03-1 (transferencia), CA-BUS-01-1 (historial).
+appId: com.financegirl.app
+name: EJ-01 completo
+tags:
+  - critical
+  - ej01
+env:
+  CURRENCY: ${CURRENCY || "MXN"}
+---
+- runFlow:
+    file: subflows/seed-ej01.yaml
+    env:
+      CURRENCY: ${CURRENCY}
+- runFlow:
+    file: subflows/assert-ej01.yaml
+    env:
+      CURRENCY: ${CURRENCY}
+- runFlow: subflows/assert-ej01-history.yaml

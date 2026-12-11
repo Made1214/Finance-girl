@@ -28,7 +28,7 @@ jobs:
         run: npm run typecheck
       - name: lint
         if: matrix.task == 'lint'
-        run: npx eslint . && npm run format:check
+        run: npx eslint . && npm run format:check && node e2e/validate-flows.mjs && node --test e2e/maestro-scripts.test.mjs
       - name: deps
         if: matrix.task == 'deps'
         run: npm run deps

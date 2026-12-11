@@ -73,6 +73,8 @@ export const TestIds = {
       balance: 'account-form-balance',
       save: 'account-form-save',
     },
+    /** Botón "Archivar" del diálogo de confirmación TX-07 (CA-CTA-03-1). */
+    archiveConfirm: 'account-archive-confirm',
   },
   settings: {
     account: 'settings-account',

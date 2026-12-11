@@ -1,0 +1,64 @@
+# Registra un movimiento desde el panel (MOV-01, MOV-02, MOV-03). Fecha: hoy (por defecto).
+# Parámetros: TYPE (income|expense|refund|transfer), AMOUNT (entero, sin separadores),
+# ACCOUNT_NAME, y según el tipo CATEGORY_ID (UUID de categoría semilla), MERCHANT,
+# COUNTER_ACCOUNT_NAME (destino de la transferencia).
+appId: com.financegirl.app
+env:
+  CATEGORY_ID: ${CATEGORY_ID || ""}
+  MERCHANT: ${MERCHANT || ""}
+  COUNTER_ACCOUNT_NAME: ${COUNTER_ACCOUNT_NAME || ""}
+---
+- tapOn:
+    id: tab-panel
+- tapOn:
+    id: panel-add-movement
+- tapOn:
+    id: movement-type-${TYPE}
+- tapOn:
+    id: movement-amount
+- inputText: ${AMOUNT}
+- runFlow: dismiss-keyboard.yaml
+- tapOn:
+    id: movement-account
+- tapOn:
+    id: movement-account-option-.*
+    text: .*${ACCOUNT_NAME}.*
+- runFlow:
+    label: Cuenta destino (transferencia)
+    when:
+      true: ${COUNTER_ACCOUNT_NAME != ""}
+    commands:
+      - tapOn:
+          id: movement-counter-account
+      - tapOn:
+          id: movement-account-option-.*
+          text: .*${COUNTER_ACCOUNT_NAME}.*
+- runFlow:
+    label: Categoría (fila de frecuentes o lista completa)
+    when:
+      true: ${CATEGORY_ID != ""}
+    commands:
+      - runFlow:
+          when:
+            notVisible:
+              id: movement-category-option-${CATEGORY_ID}
+          commands:
+            - tapOn:
+                id: movement-category
+      - tapOn:
+          id: movement-category-option-${CATEGORY_ID}
+- runFlow:
+    label: Comercio
+    when:
+      true: ${MERCHANT != ""}
+    commands:
+      - tapOn:
+          id: movement-merchant
+      - inputText: ${MERCHANT}
+      - runFlow: dismiss-keyboard.yaml
+- tapOn:
+    id: movement-save
+- extendedWaitUntil:
+    notVisible:
+      id: movement-save
+    timeout: 10000

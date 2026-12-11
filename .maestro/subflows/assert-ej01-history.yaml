@@ -1,0 +1,18 @@
+# Historial de EJ-01 (CA-BUS-01-1): los 3 movimientos del período actual.
+appId: com.financegirl.app
+---
+- tapOn:
+    id: tab-history
+- extendedWaitUntil:
+    visible:
+      id: history-list
+    timeout: 10000
+- assertVisible:
+    id: history-row-.*
+    text: .*500[.,]00.*
+- assertVisible:
+    id: history-row-.*
+    text: .*120[.,]00.*
+- assertVisible:
+    id: history-row-.*
+    text: .*200[.,]00.*

@@ -1,0 +1,33 @@
+# B-38 / EJ-S3, teléfono B (idealmente la otra plataforma): instalación nueva, "Ya tengo cuenta",
+# inicia sesión y ve los mismos saldos y movimientos (CA-DAT-06-1).
+# Parámetros: E2E_EMAIL (el mismo que en A), CURRENCY, MAILPIT_URL u OTP_CODE.
+appId: com.financegirl.app
+name: Dos dispositivos — B inicia sesión y recupera EJ-01
+tags:
+  - two-devices
+  - sync
+env:
+  CURRENCY: ${CURRENCY || "MXN"}
+---
+- assertTrue:
+    condition: ${typeof E2E_EMAIL !== 'undefined' && E2E_EMAIL != ''}
+    label: Falta el parámetro E2E_EMAIL (-e E2E_EMAIL=...)
+- runFlow: ../subflows/launch-clean.yaml
+- tapOn:
+    id: onboarding-have-account
+- runFlow: ../subflows/sign-in-email.yaml
+# Primera descarga completa: el panel aparece con los datos de A.
+- extendedWaitUntil:
+    visible:
+      id: panel-add-movement
+    timeout: 60000
+- extendedWaitUntil:
+    visible:
+      id: panel-combined-balance-${CURRENCY}
+      text: .*1\D?380[.,]00.*
+    timeout: 60000
+- runFlow:
+    file: ../subflows/assert-ej01.yaml
+    env:
+      CURRENCY: ${CURRENCY}
+- runFlow: ../subflows/assert-ej01-history.yaml

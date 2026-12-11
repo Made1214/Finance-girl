@@ -42,4 +42,22 @@ module.exports = defineConfig([
       ],
     },
   },
+  {
+    // El driver de Node (better-sqlite3) es solo para pruebas: nunca debe entrar en el bundle de la app.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/data/driver/node/**', 'src/**/*.test.{ts,tsx}', 'src/**/__tests__/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['better-sqlite3', '@/data/driver/node', '@/data/driver/node/*', '**/driver/node', '**/driver/node/*'],
+              message: 'El driver de Node es solo para pruebas (test/).',
+            },
+          ],
+        },
+      ],
+    },
+  },
 ]);

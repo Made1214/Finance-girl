@@ -1,0 +1,5 @@
+# Cierra el teclado tras escribir. En Android, hideKeyboard equivale a "atrás": solo se llama
+# justo después de inputText, cuando el teclado del sistema está abierto.
+appId: com.financegirl.app
+---
+- hideKeyboard

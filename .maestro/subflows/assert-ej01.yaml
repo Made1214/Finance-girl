@@ -1,0 +1,43 @@
+# Cifras esperadas de EJ-01 (D-08): panel 500 / 120 / 380 y combinado 1.380 (CA-PAN-01-1);
+# Cuentas: Principal 1.180, Ahorros 200 y combinado 1.380 (CA-CTA-05-1).
+appId: com.financegirl.app
+env:
+  CURRENCY: ${CURRENCY || "MXN"}
+---
+- tapOn:
+    id: tab-panel
+- runFlow:
+    file: assert-amount.yaml
+    env:
+      TARGET_TESTID: panel-income-${CURRENCY}
+      EXPECTED_MINOR: '50000'
+- runFlow:
+    file: assert-amount.yaml
+    env:
+      TARGET_TESTID: panel-expenses-${CURRENCY}
+      EXPECTED_MINOR: '12000'
+- runFlow:
+    file: assert-amount.yaml
+    env:
+      TARGET_TESTID: panel-net-flow-${CURRENCY}
+      EXPECTED_MINOR: '38000'
+- runFlow:
+    file: assert-amount.yaml
+    env:
+      TARGET_TESTID: panel-combined-balance-${CURRENCY}
+      EXPECTED_MINOR: '138000'
+- runFlow:
+    file: assert-account-balance.yaml
+    env:
+      ACCOUNT_NAME: Principal
+      EXPECTED_MINOR: '118000'
+- runFlow:
+    file: assert-account-balance.yaml
+    env:
+      ACCOUNT_NAME: Ahorros
+      EXPECTED_MINOR: '20000'
+- runFlow:
+    file: assert-amount.yaml
+    env:
+      TARGET_TESTID: accounts-combined-${CURRENCY}
+      EXPECTED_MINOR: '138000'
