@@ -18,6 +18,12 @@ export type AuthErrorCode =
   | 'invalid_email'
   /** Código incorrecto o caducado (Supabase no distingue ambos casos). */
   | 'invalid_code'
+  /** Correo o contraseña incorrectos, o la cuenta aún no tiene contraseña (D-22). */
+  | 'invalid_credentials'
+  /** La contraseña no cumple el mínimo (PASSWORD_MIN_LENGTH) o el servidor la rechaza. */
+  | 'weak_password'
+  /** La contraseña nueva es igual a la actual. */
+  | 'same_password'
   /** Demasiados intentos o envíos; hay que esperar. */
   | 'rate_limited'
   /** La usuaria canceló el diálogo del proveedor. */
@@ -49,6 +55,13 @@ export interface AuthService {
   sendEmailCode(email: string): Promise<void>;
   /** Verifica el código; con error, la sesión y los datos locales no cambian (CA-DAT-05-3). */
   verifyEmailCode(email: string, code: string): Promise<AuthUser>;
+  /**
+   * Inicia sesión con correo y contraseña (D-22). No crea cuentas: las cuentas nacen con el código
+   * por correo. Cuenta inexistente, sin contraseña o contraseña incorrecta → invalid_credentials.
+   */
+  signInWithPassword(email: string, password: string): Promise<AuthUser>;
+  /** Crea o cambia la contraseña de la cuenta con sesión iniciada (D-22, CA-DAT-05-8). */
+  setPassword(password: string): Promise<void>;
   /** Solo iOS (CA-DAT-05-1). */
   isAppleAvailable(): Promise<boolean>;
   signInWithApple(): Promise<AuthUser>;
@@ -82,4 +95,15 @@ export function normalizeOtp(code: string): string {
 
 export function isValidOtp(code: string): boolean {
   return /^\d{6,8}$/.test(normalizeOtp(code));
+}
+
+/**
+ * Contraseña (D-22): entre 8 y 72 caracteres. 72 es el máximo que bcrypt (Supabase Auth) tiene en
+ * cuenta; más largo se ignoraría en silencio. Debe coincidir con minimum_password_length del servidor.
+ */
+export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_MAX_LENGTH = 72;
+
+export function isValidPassword(password: string): boolean {
+  return password.length >= PASSWORD_MIN_LENGTH && password.length <= PASSWORD_MAX_LENGTH;
 }

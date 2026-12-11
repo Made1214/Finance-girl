@@ -1,11 +1,13 @@
 /**
- * AuthService sobre Supabase Auth (B-36): código por correo (OTP), Sign in with Apple con token de
- * identidad y nonce, cierre de sesión local y eliminación de cuenta por RPC.
+ * AuthService sobre Supabase Auth (B-36): código por correo (OTP), contraseña opcional (D-22),
+ * Sign in with Apple con token de identidad y nonce, cierre de sesión local y eliminación de
+ * cuenta por RPC.
  */
 import {
   AuthFailure,
   isValidEmail,
   isValidOtp,
+  isValidPassword,
   normalizeEmail,
   normalizeOtp,
   type AuthErrorCode,
@@ -40,14 +42,18 @@ export interface AuthClientLike {
     token: string;
     type: 'email';
   }): Promise<{ data: { user: SupabaseUserLike | null }; error: AuthErrorLike | null }>;
+  signInWithPassword(credentials: {
+    email: string;
+    password: string;
+  }): Promise<{ data: { user: SupabaseUserLike | null }; error: AuthErrorLike | null }>;
   signInWithIdToken(credentials: {
     provider: 'apple';
     token: string;
     nonce?: string;
   }): Promise<{ data: { user: SupabaseUserLike | null }; error: AuthErrorLike | null }>;
-  updateUser(attributes: {
-    data: Record<string, string>;
-  }): Promise<{ error: AuthErrorLike | null }>;
+  updateUser(
+    attributes: { data: Record<string, string> } | { password: string },
+  ): Promise<{ error: AuthErrorLike | null }>;
   signOut(options?: { scope?: 'global' | 'local' | 'others' }): Promise<{
     error: AuthErrorLike | null;
   }>;
@@ -94,6 +100,8 @@ export function authErrorCode(error: AuthErrorLike): AuthErrorCode {
   const code = error.code ?? '';
   if (error.name === 'AuthRetryableFetchError' || error.status === 0) return 'network';
   if (/network request failed|failed to fetch/i.test(error.message)) return 'network';
+  if (code === 'weak_password') return 'weak_password';
+  if (code === 'same_password') return 'same_password';
   if (code === 'otp_expired' || code === 'invalid_credentials' || code === 'bad_jwt')
     return 'invalid_code';
   if (code.startsWith('over_') || error.status === 429) return 'rate_limited';
@@ -140,6 +148,34 @@ export class SupabaseAuthService implements AuthService {
     const user = toUser(data.user);
     if (user === null) throw new AuthFailure('unknown', 'verifyOtp returned no user');
     return user;
+  }
+
+  async signInWithPassword(email: string, password: string): Promise<AuthUser> {
+    if (!isValidEmail(email)) throw new AuthFailure('invalid_email');
+    // Una contraseña fuera de los límites no puede ser la de la cuenta: mismo error que una
+    // incorrecta, sin pista de si la cuenta existe.
+    if (!isValidPassword(password)) throw new AuthFailure('invalid_credentials');
+    const { data, error } = await this.deps.auth.signInWithPassword({
+      email: normalizeEmail(email),
+      password,
+    });
+    if (error !== null) {
+      const code = authErrorCode(error);
+      // invalid_credentials (contraseña o cuenta) y email_not_confirmed se presentan igual.
+      if (code === 'invalid_code' || error.code === 'email_not_confirmed')
+        throw new AuthFailure('invalid_credentials', error.message);
+      throw new AuthFailure(code, error.message);
+    }
+    const user = toUser(data.user);
+    if (user === null) throw new AuthFailure('unknown', 'signInWithPassword returned no user');
+    return user;
+  }
+
+  async setPassword(password: string): Promise<void> {
+    if (!isValidPassword(password)) throw new AuthFailure('weak_password');
+    if ((await this.currentUser()) === null) throw new AuthFailure('not_signed_in');
+    const { error } = await this.deps.auth.updateUser({ password });
+    if (error !== null) fail(error);
   }
 
   isAppleAvailable(): Promise<boolean> {

@@ -47,6 +47,12 @@ export function toAuthErrorCode(e: unknown): AuthErrorCode {
       return 'INVALID_EMAIL';
     case 'invalid_code':
       return 'INVALID_CODE';
+    case 'invalid_credentials':
+      return 'INVALID_CREDENTIALS';
+    case 'weak_password':
+      return 'WEAK_PASSWORD';
+    case 'same_password':
+      return 'SAME_PASSWORD';
     case 'rate_limited':
       return 'RATE_LIMITED';
     case 'cancelled':
@@ -153,6 +159,19 @@ export class CloudAuthService implements AuthService {
 
   verifyEmailCode(email: string, code: string): Promise<AuthResult> {
     return this.signedIn(() => this.remote.verifyEmailCode(email, code));
+  }
+
+  signInWithPassword(email: string, password: string): Promise<AuthResult> {
+    return this.signedIn(() => this.remote.signInWithPassword(email, password));
+  }
+
+  async setPassword(password: string): Promise<AuthAck> {
+    try {
+      await this.remote.setPassword(password);
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: toAuthErrorCode(e) };
+    }
   }
 
   signInWithApple(): Promise<AuthResult> {
@@ -275,6 +294,12 @@ export class LocalOnlyAuthService implements AuthService {
     return { ok: false, error: 'UNAVAILABLE' };
   }
   async verifyEmailCode(): Promise<AuthResult> {
+    return { ok: false, error: 'UNAVAILABLE' };
+  }
+  async signInWithPassword(): Promise<AuthResult> {
+    return { ok: false, error: 'UNAVAILABLE' };
+  }
+  async setPassword(): Promise<AuthAck> {
     return { ok: false, error: 'UNAVAILABLE' };
   }
   async signInWithApple(): Promise<AuthResult> {

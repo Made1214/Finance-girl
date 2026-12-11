@@ -1,12 +1,20 @@
 /**
  * Ajustes → Cuenta (DAT-05..DAT-07, D-21) contra AuthService/SyncService inyectados.
- * Sin sesión: correo + código de 6 dígitos, Apple (solo iOS) y Google, con TX-19.
+ * Sin sesión: correo con código de 6 dígitos o con contraseña (D-22), Apple (solo iOS) y Google,
+ * con TX-19. La cuenta se crea con el código; la contraseña se crea después, con sesión iniciada.
  * Con sesión: correo, estado de sincronización ("Sincronizado" sin pendientes), "Sincronizar
- * ahora", cerrar sesión con opciones (CA-DAT-07-1, TX-20) y eliminar cuenta escribiendo ELIMINAR.
+ * ahora", crear o cambiar la contraseña (CA-DAT-05-8), cerrar sesión con opciones (CA-DAT-07-1,
+ * TX-20) y eliminar cuenta escribiendo ELIMINAR.
  */
 import { useState, useSyncExternalStore } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
-import type { AuthErrorCode, AuthResult } from '@/features/account/services';
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  type AuthErrorCode,
+  type AuthProvider,
+  type AuthResult,
+} from '@/features/account/services';
 import { useDeps } from '@/features/shared/deps';
 import { TX } from '@/features/shared/labels';
 import { SETTING_KEYS } from '@/features/shared/settingKeys';
@@ -20,6 +28,7 @@ import {
   ConfirmDialog,
   Screen,
   Section,
+  SegmentedControl,
   spacing,
   TextField,
 } from '@/ui';
@@ -36,6 +45,12 @@ export function authErrorMessage(code: AuthErrorCode): string {
       return 'El código no es correcto. Revísalo e inténtalo de nuevo.';
     case 'CODE_EXPIRED':
       return 'El código caducó. Pide uno nuevo.';
+    case 'INVALID_CREDENTIALS':
+      return 'Correo o contraseña incorrectos. Si aún no tienes contraseña, entra con un código y créala en Cuenta.';
+    case 'WEAK_PASSWORD':
+      return `La contraseña debe tener entre ${PASSWORD_MIN_LENGTH} y ${PASSWORD_MAX_LENGTH} caracteres.`;
+    case 'SAME_PASSWORD':
+      return 'La contraseña nueva debe ser distinta de la actual.';
     case 'RATE_LIMITED':
       return 'Demasiados intentos. Espera un momento y vuelve a intentarlo.';
     case 'CANCELLED':
@@ -69,7 +84,11 @@ export function AccountSettingsScreen(props: {
           onDone={props.onSignedInFromOnboarding}
         />
       ) : (
-        <SignedIn email={session.email} onAccountDeleted={() => setAskLocalData(true)} />
+        <SignedIn
+          email={session.email}
+          provider={session.provider}
+          onAccountDeleted={() => setAskLocalData(true)}
+        />
       )}
       <AfterDeleteDialog visible={askLocalData} onClose={() => setAskLocalData(false)} />
     </>
@@ -104,8 +123,10 @@ function SignIn(props: { fromOnboarding: boolean; onDone?: () => void }) {
   const { auth, sync, repositories } = useDeps();
   const write = useWrite();
   const [email, setEmail] = useState('');
+  const [method, setMethod] = useState<'code' | 'password'>('code');
   const [code, setCode] = useState('');
   const [codeSent, setCodeSent] = useState(false);
+  const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -160,6 +181,26 @@ function SignIn(props: { fromOnboarding: boolean; onDone?: () => void }) {
   const verify = guarded(async () =>
     afterSignIn(await auth.verifyEmailCode(email.trim(), code.trim())),
   );
+  const signInWithPassword = guarded(async () => {
+    const value = email.trim();
+    if (!EMAIL_RE.test(value)) {
+      setError(authErrorMessage('INVALID_EMAIL'));
+      return;
+    }
+    if (password === '') {
+      setError('Escribe tu contraseña.');
+      return;
+    }
+    // La contraseña no se recorta: los espacios son parte de ella.
+    await afterSignIn(await auth.signInWithPassword(value, password));
+  });
+  const chooseMethod = (next: 'code' | 'password'): void => {
+    setMethod(next);
+    setError(null);
+    setCodeSent(false);
+    setCode('');
+    setPassword('');
+  };
 
   return (
     <Screen testID="settings-account-signin">
@@ -170,6 +211,15 @@ function SignIn(props: { fromOnboarding: boolean; onDone?: () => void }) {
       </AppText>
       <AppText>{TX.TX19}</AppText>
       <Section title="Continuar con correo">
+        <SegmentedControl
+          label="Cómo quieres entrar"
+          value={method}
+          onChange={chooseMethod}
+          options={[
+            { value: 'code', label: 'Con código', testID: ids.signIn.useCode },
+            { value: 'password', label: 'Con contraseña', testID: ids.signIn.usePassword },
+          ]}
+        />
         <TextField
           label="Correo"
           value={email}
@@ -178,11 +228,42 @@ function SignIn(props: { fromOnboarding: boolean; onDone?: () => void }) {
           autoCapitalize="none"
           autoCorrect={false}
           autoComplete="email"
-          textContentType="emailAddress"
+          textContentType={method === 'password' ? 'username' : 'emailAddress'}
           editable={!codeSent}
           testID={ids.signIn.email}
         />
-        {!codeSent ? (
+        {method === 'password' ? (
+          <>
+            <TextField
+              label="Contraseña"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="current-password"
+              textContentType="password"
+              maxLength={PASSWORD_MAX_LENGTH}
+              testID={ids.signIn.password}
+            />
+            <Button
+              label="Entrar"
+              onPress={() => void signInWithPassword()}
+              disabled={busy}
+              testID={ids.signIn.passwordSubmit}
+            />
+            <Button
+              label="¿Olvidaste tu contraseña? Entra con un código"
+              variant="ghost"
+              onPress={() => chooseMethod('code')}
+              testID={ids.signIn.forgotPassword}
+            />
+            <AppText tone="muted">
+              ¿Aún no tienes cuenta? Créala con un código; después podrás crear una contraseña en
+              Cuenta.
+            </AppText>
+          </>
+        ) : !codeSent ? (
           <Button
             label="Enviar código"
             onPress={() => void sendCode()}
@@ -241,9 +322,13 @@ function SignIn(props: { fromOnboarding: boolean; onDone?: () => void }) {
   );
 }
 
-type Dialog = 'signOut' | 'pending' | 'deleteAccount' | null;
+type Dialog = 'signOut' | 'pending' | 'deleteAccount' | 'password' | null;
 
-function SignedIn(props: { email: string | null; onAccountDeleted: () => void }) {
+function SignedIn(props: {
+  email: string | null;
+  provider: AuthProvider;
+  onAccountDeleted: () => void;
+}) {
   const { auth, sync, clock, maintenance } = useDeps();
   const write = useWrite();
   const status = useSyncExternalStore(
@@ -252,6 +337,10 @@ function SignedIn(props: { email: string | null; onAccountDeleted: () => void })
   );
   const [dialog, setDialog] = useState<Dialog>(null);
   const [confirmText, setConfirmText] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [newPasswordConfirm, setNewPasswordConfirm] = useState('');
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -259,6 +348,7 @@ function SignedIn(props: { email: string | null; onAccountDeleted: () => void })
     if (busy) return;
     setBusy(true);
     setError(null);
+    setNotice(null);
     try {
       await work();
     } catch {
@@ -289,6 +379,29 @@ function SignedIn(props: { email: string | null; onAccountDeleted: () => void })
     }
     setDialog('signOut');
   });
+  const closePasswordDialog = (): void => {
+    setDialog(null);
+    setNewPassword('');
+    setNewPasswordConfirm('');
+    setPasswordError(null);
+  };
+  const savePassword = guarded(async () => {
+    if (newPassword.length < PASSWORD_MIN_LENGTH || newPassword.length > PASSWORD_MAX_LENGTH) {
+      setPasswordError(authErrorMessage('WEAK_PASSWORD'));
+      return;
+    }
+    if (newPassword !== newPasswordConfirm) {
+      setPasswordError('Las contraseñas no coinciden.');
+      return;
+    }
+    const r = await auth.setPassword(newPassword);
+    if (!r.ok) {
+      setPasswordError(authErrorMessage(r.error));
+      return;
+    }
+    closePasswordDialog();
+    setNotice('Contraseña guardada. Ya puedes entrar con tu correo y tu contraseña.');
+  });
   const deleteAccount = guarded(async () => {
     const r = await auth.deleteAccount();
     if (!r.ok) {
@@ -318,6 +431,7 @@ function SignedIn(props: { email: string | null; onAccountDeleted: () => void })
       </Card>
       <AppText tone="muted">{TX.TX11_SIGNED_IN}</AppText>
       {error !== null ? <Banner tone="error" message={error} /> : null}
+      {notice !== null ? <Banner tone="info" message={notice} /> : null}
       <View style={styles.actions}>
         <Button
           label={status.phase === 'syncing' ? 'Sincronizando…' : 'Sincronizar ahora'}
@@ -326,6 +440,17 @@ function SignedIn(props: { email: string | null; onAccountDeleted: () => void })
           disabled={busy || status.phase === 'syncing'}
           testID={ids.syncNow}
         />
+        {props.provider === 'email' ? (
+          <Button
+            label="Crear o cambiar contraseña"
+            variant="secondary"
+            onPress={() => {
+              setNotice(null);
+              setDialog('password');
+            }}
+            testID={ids.setPassword}
+          />
+        ) : null}
         <Button
           label="Cerrar sesión"
           variant="secondary"
@@ -365,6 +490,47 @@ function SignedIn(props: { email: string | null; onAccountDeleted: () => void })
           { label: 'Cancelar', variant: 'ghost', onPress: () => setDialog(null) },
         ]}
       />
+      <ConfirmDialog
+        visible={dialog === 'password'}
+        title="Crear o cambiar contraseña"
+        message={`Podrás entrar con tu correo y esta contraseña, o con un código como siempre. Usa entre ${PASSWORD_MIN_LENGTH} y ${PASSWORD_MAX_LENGTH} caracteres.`}
+        onDismiss={closePasswordDialog}
+        actions={[
+          {
+            label: 'Guardar contraseña',
+            disabled: busy,
+            onPress: () => void savePassword(),
+            testID: ids.savePassword,
+          },
+          { label: 'Cancelar', variant: 'ghost', onPress: closePasswordDialog },
+        ]}
+      >
+        <TextField
+          label="Contraseña nueva"
+          value={newPassword}
+          onChangeText={setNewPassword}
+          secureTextEntry
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="new-password"
+          textContentType="newPassword"
+          maxLength={PASSWORD_MAX_LENGTH}
+          testID={ids.newPassword}
+        />
+        <TextField
+          label="Repite la contraseña"
+          value={newPasswordConfirm}
+          onChangeText={setNewPasswordConfirm}
+          secureTextEntry
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="new-password"
+          textContentType="newPassword"
+          maxLength={PASSWORD_MAX_LENGTH}
+          testID={ids.newPasswordConfirm}
+        />
+        {passwordError !== null ? <Banner tone="error" message={passwordError} /> : null}
+      </ConfirmDialog>
       <ConfirmDialog
         visible={dialog === 'deleteAccount'}
         title="Eliminar cuenta"

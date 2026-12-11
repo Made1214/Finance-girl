@@ -1,6 +1,6 @@
 /// <reference types="jest" />
 /** AuthService sobre Supabase con un cliente falso (DAT-05, DAT-07). */
-import { AuthFailure, isValidEmail, isValidOtp } from '../auth';
+import { AuthFailure, isValidEmail, isValidOtp, isValidPassword } from '../auth';
 import { RemoteError } from '../errors';
 import {
   SupabaseAuthService,
@@ -23,6 +23,11 @@ function setup(overrides: Partial<AuthClientLike> = {}, apple?: Partial<AppleSig
     },
     async verifyOtp(arg) {
       calls.push({ method: 'verifyOtp', arg });
+      session = { user: USER };
+      return { data: { user: USER }, error: null };
+    },
+    async signInWithPassword(arg) {
+      calls.push({ method: 'signInWithPassword', arg });
       session = { user: USER };
       return { data: { user: USER }, error: null };
     },
@@ -130,6 +135,87 @@ describe('código por correo (CA-DAT-05-2, CA-DAT-05-3)', () => {
     [{ message: '?', code: 'unexpected_failure', status: 500 }, 'unknown'],
   ])('traduce %p a %s', (error, code) => {
     expect(authErrorCode(error)).toBe(code);
+  });
+});
+
+describe('contraseña (D-22)', () => {
+  it('inicia sesión con el correo normalizado y la contraseña tal cual', async () => {
+    const { service, calls } = setup();
+    const user = await service.signInWithPassword(' Ana@Example.com', ' clave con espacios ');
+    expect(user).toEqual({ id: 'u-1', email: 'ana@example.com', provider: 'email' });
+    expect(calls).toEqual([
+      {
+        method: 'signInWithPassword',
+        arg: { email: 'ana@example.com', password: ' clave con espacios ' },
+      },
+    ]);
+  });
+
+  it('valida antes de llamar al servidor, sin revelar si la cuenta existe', async () => {
+    const { service, calls } = setup();
+    await expect(service.signInWithPassword('ana@', '12345678')).rejects.toMatchObject({
+      code: 'invalid_email',
+    });
+    await expect(service.signInWithPassword('ana@example.com', 'corta')).rejects.toMatchObject({
+      code: 'invalid_credentials',
+    });
+    expect(calls).toEqual([]);
+    expect(isValidPassword('1234567')).toBe(false);
+    expect(isValidPassword('12345678')).toBe(true);
+    expect(isValidPassword('x'.repeat(72))).toBe(true);
+    expect(isValidPassword('x'.repeat(73))).toBe(false);
+  });
+
+  it.each([
+    [{ message: 'Invalid login credentials', code: 'invalid_credentials', status: 400 }],
+    [{ message: 'Email not confirmed', code: 'email_not_confirmed', status: 400 }],
+  ])(
+    'contraseña incorrecta, cuenta inexistente o sin confirmar → invalid_credentials',
+    async (error) => {
+      const { service } = setup({
+        signInWithPassword: async () => ({ data: { user: null }, error }),
+      });
+      await expect(
+        service.signInWithPassword('ana@example.com', 'incorrecta'),
+      ).rejects.toMatchObject({
+        code: 'invalid_credentials',
+      });
+      expect(await service.currentUser()).toBeNull();
+    },
+  );
+
+  it('demasiados intentos → rate_limited', async () => {
+    const { service } = setup({
+      signInWithPassword: async () => ({
+        data: { user: null },
+        error: { message: 'x', code: 'over_request_rate_limit', status: 429 },
+      }),
+    });
+    await expect(service.signInWithPassword('ana@example.com', '12345678')).rejects.toMatchObject({
+      code: 'rate_limited',
+    });
+  });
+
+  it('crea o cambia la contraseña con sesión iniciada (CA-DAT-05-8)', async () => {
+    const { service, calls, signIn } = setup();
+    await expect(service.setPassword('una clave nueva')).rejects.toMatchObject({
+      code: 'not_signed_in',
+    });
+    signIn();
+    await expect(service.setPassword('corta')).rejects.toMatchObject({ code: 'weak_password' });
+    await service.setPassword('una clave nueva');
+    expect(calls).toEqual([{ method: 'updateUser', arg: { password: 'una clave nueva' } }]);
+  });
+
+  it.each([
+    ['weak_password', 'weak_password'],
+    ['same_password', 'same_password'],
+  ])('el servidor rechaza la contraseña (%s)', async (serverCode, code) => {
+    const { service, signIn } = setup({
+      updateUser: async () => ({ error: { message: 'x', code: serverCode, status: 422 } }),
+    });
+    signIn();
+    await expect(service.setPassword('una clave nueva')).rejects.toMatchObject({ code });
   });
 });
 

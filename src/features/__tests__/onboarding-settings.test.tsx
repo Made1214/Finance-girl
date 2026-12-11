@@ -86,6 +86,51 @@ describe('Ajustes', () => {
     await screen.findByTestId(TestIds.settings.signIn.email);
   });
 
+  it('CA-DAT-05-7/8: crear contraseña con sesión iniciada y luego entrar con ella (D-22)', async () => {
+    const ids = TestIds.settings;
+    await renderApp('/settings');
+    await press(ids.account);
+    // Sin contraseña todavía: entrar con contraseña falla con un mensaje que orienta al código.
+    await press(ids.signIn.usePassword);
+    await type(ids.signIn.email, 'ana@example.com');
+    await type(ids.signIn.password, 'una clave larga');
+    await press(ids.signIn.passwordSubmit);
+    await screen.findByText(/Correo o contraseña incorrectos/);
+    // "¿Olvidaste tu contraseña?" vuelve al código; la cuenta se crea o se abre con él.
+    await press(ids.signIn.forgotPassword);
+    await type(ids.signIn.email, 'ana@example.com');
+    await press(ids.signIn.sendCode);
+    await type(ids.signIn.code, FAKE_EMAIL_CODE);
+    await press(ids.signIn.verify);
+    // Crear la contraseña: se validan longitud y coincidencia antes de llamar al servicio.
+    await press(ids.setPassword);
+    await type(ids.newPassword, 'corta');
+    await type(ids.newPasswordConfirm, 'corta');
+    await press(ids.savePassword);
+    await screen.findByText('La contraseña debe tener entre 8 y 72 caracteres.');
+    await type(ids.newPassword, 'una clave larga');
+    await type(ids.newPasswordConfirm, 'otra clave larga');
+    await press(ids.savePassword);
+    await screen.findByText('Las contraseñas no coinciden.');
+    await type(ids.newPasswordConfirm, 'una clave larga');
+    await press(ids.savePassword);
+    await screen.findByText(/Contraseña guardada/);
+    // Cerrar sesión y volver a entrar con la contraseña.
+    await press(ids.signOut);
+    await act(async () => {
+      fireEvent.press(await screen.findByText('Conservar los datos en este teléfono'));
+    });
+    await press(ids.signIn.usePassword);
+    await type(ids.signIn.email, 'Ana@Example.com');
+    await type(ids.signIn.password, 'otra');
+    await press(ids.signIn.passwordSubmit);
+    await screen.findByText(/Correo o contraseña incorrectos/);
+    await type(ids.signIn.password, 'una clave larga');
+    await press(ids.signIn.passwordSubmit);
+    const status = await screen.findByTestId(ids.syncStatus);
+    await waitFor(() => expect(String(status.props.children)).toMatch(/^Sincronizado/));
+  });
+
   it('CA-DAT-03-2/3: borrar todo exige BORRAR exacto y vuelve al onboarding', async () => {
     const app = await renderApp('/settings');
     await press(TestIds.settings.deleteAll);

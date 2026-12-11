@@ -538,11 +538,13 @@ Como persona que instala la app, quiero elegir mi moneda y crear mi primera cuen
 #### DAT-05 Crear cuenta e iniciar sesión — **M** (D-21)
 Como usuaria, quiero crear una cuenta con mi correo, Apple o Google, para que mis datos queden respaldados y no dependan de este teléfono.
 
-- **CA-DAT-05-1** — Dado la app sin sesión, cuando toco Ajustes → Cuenta, entonces veo "Continuar con correo", "Continuar con Apple" (solo en iOS) y "Continuar con Google", y el texto TX-19 explica que la app funciona igual sin cuenta.
+- **CA-DAT-05-1** — Dado la app sin sesión, cuando toco Ajustes → Cuenta, entonces veo "Continuar con correo" (con la opción "Con código" o "Con contraseña", D-22), "Continuar con Apple" (solo en iOS) y "Continuar con Google", y el texto TX-19 explica que la app funciona igual sin cuenta.
 - **CA-DAT-05-2** — Dado "Continuar con correo", cuando escribo mi correo, recibo un código de 6 dígitos y lo introduzco correctamente, entonces la sesión queda iniciada y Ajustes → Cuenta muestra el correo y "Sincronizado" con la hora.
 - **CA-DAT-05-3** — Dado un código incorrecto o caducado, cuando lo introduzco, entonces se muestra un error y no se inicia sesión; los datos locales no cambian.
 - **CA-DAT-05-4** — Dado F-EJ01 creado sin cuenta, cuando creo la cuenta, entonces todos los movimientos se suben y otro dispositivo que inicie sesión ve los mismos saldos (CA-DAT-06-1).
 - **CA-DAT-05-5** — Dado la sesión iniciada, cuando cierro y reabro la app sin conexión, entonces sigo con la sesión iniciada y puedo registrar movimientos; el estado muestra "Pendiente de sincronizar".
+- **CA-DAT-05-7** — Dado "Con contraseña", cuando escribo un correo sin cuenta, una cuenta sin contraseña o una contraseña incorrecta, entonces veo "Correo o contraseña incorrectos. Si aún no tienes contraseña, entra con un código y créala en Cuenta." sin que se revele si la cuenta existe, y no se inicia sesión. "¿Olvidaste tu contraseña? Entra con un código" cambia a "Con código".
+- **CA-DAT-05-8** — Dado la sesión iniciada con correo, cuando toco "Crear o cambiar contraseña" y escribo dos veces una contraseña de 8 a 72 caracteres, entonces se guarda y puedo entrar después con correo y contraseña; si es más corta, si no coinciden o si es igual a la actual, veo el error y no cambia nada. El código por correo sigue funcionando.
 - **CA-DAT-05-6** — Dado la app sin sesión y con al menos 10 movimientos, entonces el panel muestra el aviso TX-18 "Tus datos solo están en este teléfono"; se puede descartar y no reaparece hasta 30 días después.
 
 #### DAT-06 Sincronizar y recuperar en un teléfono nuevo — **M** (D-21)

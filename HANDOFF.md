@@ -45,7 +45,7 @@ Cómo arranca `composition.tsx`:
 - `PRODUCT.md`: historias, criterios CA-*, textos TX-01..TX-20.
 - `DATA-MODEL.md`: modelo; §8 CSV v1; §12 sync.
 - `ARCHITECTURE.md`, `TESTING.md`, `RELEASE.md`, `ROADMAP.md` (B-01..B-38, DA-01..DA-10).
-- `DECISIONS.md`: D-01..D-21, R-01..R-07, C-01..C-26.
+- `DECISIONS.md`: D-01..D-22, R-01..R-07, C-01..C-26.
 - `adr/0001-stack-movil.md`, `adr/0002-cuenta-y-sincronizacion.md`, `adr/0003-graficas.md`.
 
 Decisiones recientes que conviene conocer:
@@ -53,6 +53,9 @@ Decisiones recientes que conviene conocer:
 - **D-21 / ADR 0002:** cuenta opcional con sync en la nube desde el MVP.
   - Cada fila lleva `updated_at`, `updated_by` y la marca de borrado `deleted_at`.
   - LWW por fila; RLS por usuario; esquema `finance` accesible solo por RPC.
+- **D-22:** contraseña opcional además del código.
+  - La cuenta se crea con el código; la contraseña (8 a 72 caracteres) se crea después en Ajustes → Cuenta.
+  - "¿Olvidaste tu contraseña?" = entrar con código y crear otra (sin enlaces de recuperación).
 - **C-25:** la sesión se guarda en el llavero solo de este dispositivo; en un teléfono nuevo se vuelve a iniciar sesión.
 - **C-26:** "Borrar todos los datos" borra solo el teléfono.
   - Si hay sesión, la cierra antes y desvincula `sync_state`.
@@ -107,7 +110,7 @@ Push: `git -c push.negotiate=true push origin dev`.
 
 1. **Supabase: proyecto creado y base lista** (ref `ndrfpmorkjcdtwymvnif`, `us-east-1`, plan gratuito):
    - hecho: migración aplicada, `pg_cron` con la purga programada, prueba de humo de las RPC, `.env.local`;
-   - falta, desde el panel: desactivar "Confirm email", OTP de 6 dígitos, plantilla `supabase/templates/otp.html`, Apple;
+   - falta, desde el panel: desactivar "Confirm email", OTP de 6 dígitos, contraseña mínima de 8 (D-22), plantilla `supabase/templates/otp.html`, Apple;
    - falta: `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_ANON_KEY` en EAS.
    - Ver el estado en `supabase/README.md`. Abierta DA-10: el plan gratuito pausa proyectos inactivos.
 2. **Probar en teléfonos físicos (development build):**

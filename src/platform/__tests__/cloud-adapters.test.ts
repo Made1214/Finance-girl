@@ -72,6 +72,16 @@ class FakeRemoteAuth implements RemoteAuthService {
     this.user = ANA;
     return ANA;
   }
+  passwordSetTo: string | null = null;
+  async signInWithPassword() {
+    this.check();
+    this.user = ANA;
+    return ANA;
+  }
+  async setPassword(password: string) {
+    this.check();
+    this.passwordSetTo = password;
+  }
   async isAppleAvailable() {
     return true;
   }
@@ -151,6 +161,31 @@ describe('CloudAuthService', () => {
     expect(r).toEqual({ ok: true, session: toSession(ANA) });
     expect(seen).toEqual([ANA.id]);
     expect(engine.calls).toContain(`signIn:${ANA.id}`);
+  });
+
+  it('iniciar sesión con contraseña también vincula el motor (D-22)', async () => {
+    const { auth, engine } = setup();
+    await auth.restore();
+    const r = await auth.signInWithPassword('ana@example.com', 'una clave larga');
+    expect(r).toEqual({ ok: true, session: toSession(ANA) });
+    expect(engine.calls).toContain(`signIn:${ANA.id}`);
+  });
+
+  it('contraseña: errores propios y crear o cambiar (CA-DAT-05-7, CA-DAT-05-8)', async () => {
+    const { auth, remote } = setup();
+    remote.failWith = new AuthFailure('invalid_credentials');
+    expect(await auth.signInWithPassword('a@b.co', 'incorrecta')).toEqual({
+      ok: false,
+      error: 'INVALID_CREDENTIALS',
+    });
+    expect(auth.getSession()).toBeNull();
+    remote.failWith = new AuthFailure('weak_password');
+    expect(await auth.setPassword('corta')).toEqual({ ok: false, error: 'WEAK_PASSWORD' });
+    remote.failWith = new AuthFailure('same_password');
+    expect(await auth.setPassword('la de siempre')).toEqual({ ok: false, error: 'SAME_PASSWORD' });
+    remote.failWith = null;
+    expect(await auth.setPassword('una clave nueva')).toEqual({ ok: true });
+    expect(remote.passwordSetTo).toBe('una clave nueva');
   });
 
   it('errores remotos con los códigos de la UI', async () => {
@@ -254,6 +289,8 @@ describe('modo solo local', () => {
     expect(auth.getSession()).toBeNull();
     expect(await auth.sendEmailCode()).toEqual({ ok: false, error: 'UNAVAILABLE' });
     expect(await auth.signInWithApple()).toEqual({ ok: false, error: 'UNAVAILABLE' });
+    expect(await auth.signInWithPassword()).toEqual({ ok: false, error: 'UNAVAILABLE' });
+    expect(await auth.setPassword()).toEqual({ ok: false, error: 'UNAVAILABLE' });
     const sync = new LocalOnlySyncService();
     expect((await sync.syncNow()).phase).toBe('local-only');
   });

@@ -41,7 +41,7 @@ Hecho:
 
 Falta (desde el panel, lo hace Madelaine):
 
-- [ ] Paso 3: desactivar "Confirm email" (hoy `mailer_autoconfirm` es `false`) y poner el OTP en 6 dígitos.
+- [ ] Paso 3: desactivar "Confirm email" (hoy `mailer_autoconfirm` es `false`), poner el OTP en 6 dígitos y la longitud mínima de contraseña en 8 (D-22).
 - [ ] Paso 4: plantillas *Magic Link* y *Confirm signup* con `templates/otp.html`.
 - [ ] Paso 5: proveedor Apple.
 - [ ] Variables `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_ANON_KEY` en EAS.
@@ -56,7 +56,7 @@ Falta (desde el panel, lo hace Madelaine):
    npx supabase link --project-ref <ref-del-proyecto>
    npx supabase db push          # aplica supabase/migrations
    ```
-3. En **Authentication → Providers → Email**: activar Email, desactivar "Confirm email" y poner la longitud del OTP en **6**.
+3. En **Authentication → Providers → Email**: activar Email, desactivar "Confirm email", poner la longitud del OTP en **6** y la longitud mínima de contraseña en **8** (D-22; igual que `minimum_password_length` y `PASSWORD_MIN_LENGTH`). Dejar "Secure password change" desactivado.
 4. En **Authentication → Email Templates**, plantillas *Magic Link* y *Confirm signup*: el cuerpo debe incluir `{{ .Token }}` (usar `templates/otp.html`). Sin `{{ .Token }}` el correo solo trae un enlace y la app no puede iniciar sesión. Para producción, configurar un SMTP propio.
 5. Sign in with Apple: activar el proveedor Apple con el *bundle identifier* `com.financegirl.app` como Client ID (flujo nativo con `signInWithIdToken`; necesita `ios.usesAppleSignIn` y el plugin `expo-apple-authentication` en app.json). Google queda pendiente (TODO en `src/remote/supabase-auth.ts`).
 6. Comprobar en **API → Settings** que `finance` no está en los esquemas expuestos.

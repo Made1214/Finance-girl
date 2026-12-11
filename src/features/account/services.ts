@@ -5,6 +5,10 @@
  */
 import type { UtcTimestamp } from '@/domain';
 
+/** Límites de la contraseña (D-22); iguales a los de src/remote/auth.ts y del servidor. */
+export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_MAX_LENGTH = 72;
+
 export type AuthProvider = 'email' | 'apple' | 'google';
 
 export interface AuthSession {
@@ -18,6 +22,12 @@ export type AuthErrorCode =
   | 'INVALID_EMAIL'
   | 'INVALID_CODE'
   | 'CODE_EXPIRED'
+  /** Correo o contraseña incorrectos, o la cuenta aún no tiene contraseña (D-22). */
+  | 'INVALID_CREDENTIALS'
+  /** La contraseña no cumple el mínimo (PASSWORD_MIN_LENGTH) o el servidor la rechaza. */
+  | 'WEAK_PASSWORD'
+  /** La contraseña nueva es igual a la actual. */
+  | 'SAME_PASSWORD'
   /** Demasiados intentos o envíos seguidos. */
   | 'RATE_LIMITED'
   | 'CANCELLED'
@@ -39,6 +49,10 @@ export interface AuthService {
   /** Envía un código de 6 dígitos al correo (OTP). */
   sendEmailCode(email: string): Promise<AuthAck>;
   verifyEmailCode(email: string, code: string): Promise<AuthResult>;
+  /** Correo y contraseña (D-22). No crea cuentas: las cuentas nacen con el código. */
+  signInWithPassword(email: string, password: string): Promise<AuthResult>;
+  /** Crea o cambia la contraseña de la cuenta con sesión iniciada (CA-DAT-05-8). */
+  setPassword(password: string): Promise<AuthAck>;
   /** Solo iOS (CA-DAT-05-1). */
   signInWithApple(): Promise<AuthResult>;
   signInWithGoogle(): Promise<AuthResult>;

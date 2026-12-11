@@ -89,6 +89,12 @@ export const TestIds = {
       sendCode: 'signin-send-code',
       code: 'signin-code',
       verify: 'signin-verify',
+      /** Selector "Con código" / "Con contraseña" (D-22). */
+      useCode: 'signin-use-code',
+      usePassword: 'signin-use-password',
+      password: 'signin-password',
+      passwordSubmit: 'signin-password-submit',
+      forgotPassword: 'signin-forgot-password',
       apple: 'signin-apple',
       google: 'signin-google',
     },
@@ -96,6 +102,11 @@ export const TestIds = {
     syncNow: 'settings-sync-now',
     signOut: 'settings-sign-out',
     deleteAccount: 'settings-delete-account',
+    /** Crear o cambiar la contraseña con sesión iniciada (CA-DAT-05-8). */
+    setPassword: 'settings-set-password',
+    newPassword: 'settings-new-password',
+    newPasswordConfirm: 'settings-new-password-confirm',
+    savePassword: 'settings-save-password',
     /** Campo donde se escribe la palabra de confirmación del borrado total (CA-DAT-03-4). */
     deleteAllInput: 'settings-delete-all-input',
     /** Botón que confirma el borrado total (CA-DAT-03-4). */

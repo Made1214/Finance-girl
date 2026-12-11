@@ -18,7 +18,7 @@ La dueña del producto lo rechazó con esta expectativa: **"si cambio de celular
 1. **La app sigue siendo *local-first*.** SQLite en el dispositivo es la fuente para leer y escribir; todo funciona sin conexión. La nube es respaldo y sincronización, no un requisito para usar la app.
 2. **Cuenta opcional y recomendada.** La app puede usarse sin cuenta, solo en el dispositivo. El onboarding ofrece "Crear cuenta para no perder tus datos", y mientras no haya sesión un aviso discreto lo recuerda.
 3. **Backend: Supabase (Postgres + Auth).** Métodos de acceso:
-   - código por correo (OTP), sin contraseña;
+   - código por correo (OTP); la cuenta se crea con él. *Ampliado por D-22 (2026-12-11):* después se puede añadir una contraseña y entrar con correo y contraseña;
    - Sign in with Apple en iOS;
    - Google.
 

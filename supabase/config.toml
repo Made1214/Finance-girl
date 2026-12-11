@@ -37,11 +37,16 @@ additional_redirect_urls = ["financegirl://**"]
 jwt_expiry = 3600
 enable_refresh_token_rotation = true
 enable_signup = true
+# Contraseña opcional (D-22): mismo mínimo que PASSWORD_MIN_LENGTH en la app. Máximo 72 (bcrypt).
+minimum_password_length = 8
 
 [auth.email]
-# Acceso sin contraseña con un código de 6 dígitos (CA-DAT-05-2).
+# Las cuentas se crean con un código de 6 dígitos (CA-DAT-05-2); después se puede añadir una
+# contraseña (D-22, CA-DAT-05-8). La recuperación es entrar con código y crear otra.
 enable_signup = true
 enable_confirmations = false
+# Cambiar la contraseña solo exige la sesión abierta en el teléfono (D-22).
+secure_password_change = false
 otp_length = 6
 otp_expiry = 600
 
